@@ -1,0 +1,13 @@
+{
+  "name": "the-moral-loop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "THE MORAL LOOP · Ep. 07 · The Secret — a fully code-generated vertical short film (picture + score + sound design).",
+  "scripts": {
+    "audio": "python3 audio.py",
+    "render": "node render.cjs --crf 20 --grain 3",
+    "build": "python3 audio.py && node render.cjs --crf 20 --grain 3",
+    "preview": "echo 'open index.html?play in a browser (click to start sound), or index.html?t=31.3 for a single frame'"
+  },
+  "license": "UNLICENSED"
+}

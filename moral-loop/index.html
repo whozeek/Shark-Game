@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Moral Loop · Ep. 07</title>
+<style>
+  @font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; src: url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; src: url(fonts/instrument-serif-latin-400-italic.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 200; src: url(fonts/inter-latin-200-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 300; src: url(fonts/inter-latin-300-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 400; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 500; src: url(fonts/inter-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 700; src: url(fonts/inter-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 800; src: url(fonts/inter-latin-800-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 900; src: url(fonts/inter-latin-900-normal.woff2) format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url(fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 800; src: url(fonts/jetbrains-mono-latin-800-normal.woff2) format("woff2"); }
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; margin: 0 auto; width: min(100vw, 56.25vh); height: auto; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="timeline.js"></script>
+<script src="engine.js"></script>
+<script src="comps.js"></script>
+<script src="scenes.js"></script>
+<script>
+  // Preview: index.html?t=31.4 renders one frame, index.html?play plays in real time (with soundtrack if built).
+  window.ready = (async () => {
+    const faces = ['400 40px "Instrument Serif"', 'italic 400 40px "Instrument Serif"',
+      ...[200, 300, 400, 500, 600, 700, 800, 900].map(w => `${w} 40px "Inter"`),
+      ...[400, 500, 700, 800].map(w => `${w} 40px "JetBrains Mono"`)];
+    await Promise.all(faces.map(f => document.fonts.load(f, 'AaBb→♥…')));
+    await document.fonts.ready;
+    ['city', 'road', 'cake'].forEach(photo);
+    return true;
+  })();
+  window.ready.then(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.has('t')) renderFrame(parseFloat(q.get('t')));
+    else if (q.has('play')) {
+      const audio = new Audio('build/soundtrack.wav'); let t0 = null;
+      document.body.onclick = () => { audio.currentTime = 0; audio.play().catch(() => {}); t0 = performance.now(); };
+      const loop = (now) => { if (t0 === null) t0 = now; const t = ((now - t0) / 1000) % TL.duration; renderFrame(t); requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    } else renderFrame(5.6);
+  });
+</script>
+</body>
+</html>
