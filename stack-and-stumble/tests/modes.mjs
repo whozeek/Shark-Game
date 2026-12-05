@@ -9,7 +9,7 @@ const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || 
 await p.goto('file://' + path.resolve(path.dirname(new URL(import.meta.url).pathname), 'debug.html'));
 await p.waitForTimeout(300);
 const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'ArrowDown'];
-for (const [mode, world] of [['classic', 'garden'], ['escape', 'garden'], ['escape', 'ice'], ['classic', 'wind'], ['escape', 'jelly'], ['classic', 'ruins'], ['daily', null]]) {
+for (const [mode, world] of [['classic', 'garden'], ['escape', 'garden'], ['escape', 'ice'], ['classic', 'wind'], ['escape', 'jelly'], ['classic', 'magic'], ['swarm', 'magic'], ['swarm', 'wind'], ['daily', null]]) {
   await p.evaluate(([m, w]) => { const P = __dbg.PREF(); P.mode = m; if (w) P.world = w; __startGame(); }, [mode, world]);
   const seen = {}, motions = {};
   let result = null;

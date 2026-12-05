@@ -114,6 +114,11 @@
   .cols ol { margin: 4px 0 0; padding-left: 1.3em; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
   .cols li.empty { list-style: none; margin-left: -1.3em; color: var(--muted); }
   .vol { display: flex; flex-direction: column; gap: 2px; }
+  .shoplist { display: flex; flex-direction: column; gap: 6px; }
+  .shoprow { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+  .shoprow small { grid-column: 1 / -1; color: var(--muted); font-size: 0.85rem; }
+  .card .shoprow button { align-self: auto; font-size: 0.95rem; padding: 2px 10px; }
+  .card .shoprow button:disabled { opacity: 0.55; cursor: default; }
   .vol input { width: 88px; accent-color: var(--accent); }
   .pad { display: none; grid-template-columns: repeat(6, 1fr); gap: 8px; }
   .pad button { font-size: 1.35rem; padding: 10px 0; touch-action: none; }
@@ -172,7 +177,7 @@
           <div class="label">Climber</div>
           <div class="chips" id="climberChips" role="group" aria-label="Climber"></div>
           <p class="hint" id="climberHint"></p>
-          <div class="row"><button id="playBtn" type="button">Play</button><button id="scoresBtn" class="ghost" type="button">High scores</button></div>
+          <div class="row"><button id="playBtn" type="button">Play</button><button id="scoresBtn" class="ghost" type="button">High scores</button><button id="shopBtn" class="ghost" type="button">Shop</button><span class="hint" id="menuCoins"></span></div>
           <div class="keys" id="ovKeys">← → move · ↑ / X rotate · Z rotate back · ↓ soft drop · Space hard drop · C hold · P pause</div>
         </div>
         <div class="card" id="result" hidden>
@@ -180,6 +185,15 @@
           <p id="ovText"></p>
           <p class="unlock" id="ovUnlock" hidden></p>
           <div class="row"><button id="ovBtn" type="button">Play again</button><button id="menuBtn" class="ghost" type="button">Menu</button><button id="scoresBtn2" class="ghost" type="button">Scores</button></div>
+        </div>
+        <div class="card" id="shop" hidden>
+          <h2>Shop</h2>
+          <p>You have <strong id="coinBal">0</strong> coins. Earn them every game: more for big scores, escapes, the Daily and long Swarm runs.</p>
+          <div id="shopList" class="shoplist"></div>
+          <p class="unlock" id="shopNote"></p>
+          <div class="label">Coming soon</div>
+          <p class="hint">Climber Pass seasons, world packs and supporter packs. Nothing in the game costs real money yet.</p>
+          <div class="row"><button id="shopBack" class="ghost" type="button">Back</button></div>
         </div>
         <div class="card" id="scores" hidden>
           <h2>High scores</h2>

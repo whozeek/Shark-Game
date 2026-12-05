@@ -235,6 +235,7 @@
     refill();
     S.cur = makePiece(t || S.queue.shift());
     S.cur.fx = specialFor();
+    S.pieceNo = (S.pieceNo || 0) + 1;
     refill();
     S.dropT = 0; S.lockT = 0; S.lockResets = 0;
     S.aimT = S.aimMax = aimTime();
@@ -413,12 +414,17 @@
   }
   function afterPieceMove(dx, dy, rot, riding, hanging) {
     const C = S.climber;
+    bodyHit(dx, dy, rot);
+    if (riding && C.windRide === S.pieceNo && (dx || rot) && C.sayT <= 0 && Math.random() < 0.5) {
+      say(pick(['Stop moving it!', 'I’m gonna be sick…', 'Whoa whoa whoa…', 'Easy on the controls!']), 1.2);
+    }
     // side hits; hanging from the piece itself is handled by the ride reactions
-    if (!hanging && sideHit(dx, dy, rot, riding, hanging)) return;
+    if (!hanging && sideHit(dx, dy, rot, riding, hanging)) { if (C.partLine) { say(C.partLine, 1.7); C.partLine = null; } return; }
     if (riding && (C.state === 'ground' || C.state === 'dazed')) rideCarry(dx, dy, rot);
     if (hanging && (C.state === 'hang' || C.state === 'pull')) rideHangMove(dx, dy, rot);
     if (dy > 0) topBrush();
     resolveOverlap(dx, dy);
+    if (C.partLine) { say(C.partLine, 1.7); C.partLine = null; }
   }
   function knock(cells, hard, dist, cleared, riding) {
     const C = S.climber;
@@ -529,6 +535,8 @@
   function brain() {
     const C = S.climber;
     if (C.noJumpUntil && C.t < C.noJumpUntil) { C.intent = { type: 'idle', x: C.x }; return; }
+    // carried onto the falling piece by the wind: stuck riding it until it lands
+    if (windRiding()) { C.intent = { type: 'idle', x: C.x }; return; }
     const sr = Math.round(C.y / CELL);
     // close enough to the top to jump for it
     if (C.y <= JUMP_H + ARMS - 4) { C.intent = { type: 'escape', x: C.x }; return; }
@@ -593,7 +601,7 @@
       for (let c = 0; c < COLS; c++) if (walkable(C.x, colX(c), sr)) span.push(colX(c));
       C.wanderX = span.length ? pick(span) : C.x;
     }
-    if (C.sayT <= 0) { C.chatT -= 0.2; if (C.chatT <= 0) { C.chatT = 7 + Math.random() * 6; say(pick(S.cur ? SAY.wait : SAY.chat)); } }
+    if (C.sayT <= 0) { C.chatT -= 0.2; if (C.chatT <= 0) { C.chatT = 7 + Math.random() * 6; say(outfitLine(C, 'chat', S.cur ? SAY.wait : SAY.chat)); } }
   }
 
   // the block that has him boxed in: a ceiling just over his head, or a wall beside him
@@ -864,6 +872,7 @@
     }
     C.tumble = false; C.spin = 0;
     nearLanded();
+    windRideCheck();
   }
 
   function updateClimber(dt) {
@@ -2966,7 +2975,7 @@
     ice: { name: 'Ice Caves', blurb: 'Icy blocks are slippery. He slides, slips and struggles to climb them.', special: 'ice', rate: 0.45, hazard: 'water' },
     wind: { name: 'Windy Peak', blurb: 'Gusts shove him around and nudge your falling piece.', special: null, rate: 0, wind: true, hazard: 'lava' },
     jelly: { name: 'Jelly Jungle', blurb: 'Jelly blocks are bouncy. Land on one and he springs up.', special: 'bouncy', rate: 0.4, hazard: 'water' },
-    ruins: { name: 'Crumbling Ruins', blurb: 'Cracked blocks crumble a moment after he stands on them.', special: 'crumble', rate: 0.4, hazard: 'lava' },
+    magic: { name: 'Wizard’s Tower', blurb: 'Every 10 seconds he conjures a glowing piece of his own and drops it where it helps him climb.', special: null, rate: 0, conjure: true, hazard: 'lava' },
   };
   const WORLD_IDS = Object.keys(WORLDS);
   const MODES = {
@@ -2990,6 +2999,7 @@
   const savePrefs = () => store.set('prefs', PREF);
   const unlockedIds = () => store.get('unlocked', ['stick']);
   if (!unlockedIds().includes(PREF.climber)) PREF.climber = 'stick';
+  if (!WORLDS[PREF.world]) PREF.world = 'garden';
 
   const dayKey = () => new Date().toISOString().slice(0, 10);
   function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -3055,6 +3065,7 @@
       if (!Wd.on) return;
       if (C.state === 'air' && !C.tumble) C.vx += Wd.dir * 170 * dt;
       else if (C.state === 'ground' && !C.alert) { moveX(Wd.dir * 15 * dt); C.windT = 0.3; if (!supportUnder(C.x, C.y)) toAir(); }
+      windHop();
       return;
     }
     if (!Wd.on) {
@@ -3068,6 +3079,7 @@
       moveX(Wd.dir * 15 * dt); C.windT = 0.3;
       if (!supportUnder(C.x, C.y)) toAir();
     }
+    windHop();
     Wd.nudge -= dt;
     if (Wd.nudge <= 0) { Wd.nudge = 0.9; if (S.cur && !S.slam) move(Wd.dir); }
     if (Wd.t <= 0) { Wd.on = false; Wd.next = 6 + rng() * 5; }
@@ -3126,7 +3138,7 @@
     STATS.deaths++;
     sfx(kind === 'water' ? 'splash' : kind === 'lava' ? 'sizzle' : 'faint');
     grunt(kind === 'swoon' ? 'aww' : 'yelp');
-    say(pick(DEATH_SAY[kind]), 2);
+    say(kind === 'lava' && outfitOf(C) === 'fire' ? pick(OUTFIT.fire.lava) : pick(DEATH_SAY[kind]), 2);
   }
   function deadTick(dt) {
     const C = S.climber, T0 = C.t - C.deathAt;
@@ -3162,6 +3174,7 @@
     if (S.cur && Math.abs(colX(S.cur.x + 1) - C.x) < 3 * CELL) m.push('pp_pointUp', 'pp_pointUp');
     if ((C.idleT || 0) > 5) m.push('pp_tapFoot', 'pp_sit', 'pp_sit');
     if (idleOnGround(C) && Math.random() < 0.35) startPP(pick(['pp_scratch', 'pp_stretch', 'pp_scratch']));
+    moreMood(C, m);
     return pick(m);
   }
   // a drop right beside his feet: -1 / 1, or 0
@@ -3194,6 +3207,7 @@
   function angerAfterHit(C) {
     if (!C.angry || !idleOnGround(C)) return;
     const kind = C.angry; C.angry = null;
+    if (C.after) { startPP(C.after); C.after = null; grunt('ow'); return; }   // rub the spot that got hit
     if (Math.random() < 0.65) {
       startPP(kind === 'squash' ? pick(['pp_rubHead', 'pp_stomp']) : pick(['pp_stomp', 'pp_stomp', 'pp_rubHead']));
       grunt('grr');
@@ -3214,10 +3228,12 @@
       }
     }
     if (w.wind) windTick(dt, lead);
+    if (lead) { conjureTick(dt); if (S.magicT > 0) S.magicT -= dt; }
     if (S.haz) hazTick(dt, lead);
     if (C.state === 'dead') { deadTick(dt); return; }
     if (lead) for (const k in S.jelly) { S.jelly[k] -= dt; if (S.jelly[k] <= 0) delete S.jelly[k]; }
     if (C.bounceT > 0) C.bounceT -= dt;
+    if (C.windHop && C.state === 'air' && S.wind && !S.wind.on) windHop();
     if (C.windT > 0) C.windT -= dt;
     // slipping on ice while walking
     if (w.special === 'ice' && C.state === 'ground' && !C.pp && !C.alert && Math.abs(C.vx) > 28 && onFx('ice') && Math.random() < dt * 0.7) {
@@ -3233,7 +3249,7 @@
     if (C.exert > 70 && idleOnGround(C)) { C.exert = 0; startPP('pp_pant'); grunt('pant'); }
     // a little celebration every 20 m he climbs
     const tier = Math.floor(C.peak / 20);
-    if (tier > (C.cheered || 0) && idleOnGround(C)) { C.cheered = tier; startPP('pp_fistPump'); grunt('woo'); if (C.sayT <= 0) say(pick(['Woo!', `${tier * 20} m!`, 'Getting there!']), 1.2); }
+    if (tier > (C.cheered || 0) && idleOnGround(C)) { C.cheered = tier; startPP(tier % 2 ? 'pp_fistPump' : 'pp2_heelClick'); grunt('woo'); if (C.sayT <= 0) say(outfitLine(C, 'cheer', ['Woo!', `${tier * 20} m!`, 'Getting there!']), 1.2); }
     // the odd trip while walking
     if (C.state === 'ground' && !C.pp && !C.alert && Math.abs(C.vx) > 40 && Math.random() < dt * 0.05) { startPP('pp_trip', { slide: true }); grunt('oof'); }
     // a hit makes him angry once he is back up
@@ -3307,6 +3323,13 @@
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x + 2, y + 2, CELL - 4, CELL - 4, 8); else ctx.rect(x + 2, y + 2, CELL - 4, CELL - 4); ctx.fill();
       ctx.globalAlpha = 0.85; ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.ellipse(x + 9, y + 8, 4, 2.4, -0.5, 0, 7); ctx.fill();
+    } else if (kind === 'magic') {
+      // conjured: a violet glow and a twinkle
+      const tw = 0.5 + 0.5 * Math.sin(S.time * 4 + seed);
+      ctx.globalAlpha = 0.28 + 0.12 * tw + (S.magicT > 0 ? S.magicT * 0.6 : 0); ctx.fillStyle = '#b07cff'; ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
+      ctx.globalAlpha = 0.9 * tw; ctx.fillStyle = '#ffffff';
+      const sx = x + 6 + hash(seed) * 16, sy = y + 6 + hash(seed + 2) * 16;
+      ctx.beginPath(); ctx.moveTo(sx, sy - 3); ctx.lineTo(sx + 1, sy); ctx.lineTo(sx, sy + 3); ctx.lineTo(sx - 1, sy); ctx.closePath(); ctx.fill();
     } else if (kind === 'crumble') {
       const p = S.crm[r] ? S.crm[r][c] || 0 : 0;
       ctx.globalAlpha = 0.35; ctx.fillStyle = T.ink;
@@ -3424,11 +3447,11 @@
   }
 
   // ----- menu, result and score panels -----
-  const panels = { menu: $('menu'), result: $('result'), scores: $('scores') };
+  const panels = { menu: $('menu'), result: $('result'), scores: $('scores'), shop: $('shop') };
   function showPanel(name) {
     for (const k in panels) panels[k].hidden = k !== name;
     overlay.hidden = false;
-    const focus = { menu: $('playBtn'), result: ovBtn, scores: $('scoresBack') }[name];
+    const focus = { menu: $('playBtn'), result: ovBtn, scores: $('scoresBack'), shop: $('shopBack') }[name];
     try { focus.focus({ preventScroll: true }); } catch (e) {}
   }
   function chip(label, pressed, onClick, cls) {
@@ -3461,6 +3484,7 @@
       }, open ? '' : 'locked'));
     }
     $('climberHint').textContent = `${have.length} of ${CLIMBERS.length} climbers unlocked.`;
+    $('menuCoins').textContent = `${coins().toLocaleString()} coins`;
     best = (localScores(scoreKey(runRules()))[0] || { s: 0 }).s;
   }
   function showMenu() {
@@ -3498,6 +3522,307 @@
   $('scoresBtn2').addEventListener('click', () => showScores((S.run && S.run.mode) || PREF.mode));
   $('scoresBack').addEventListener('click', () => (S.mode === 'over' ? showPanel('result') : showMenu()));
 
+  // ---------- where a piece hits him, outfit personalities, the wizard's tower, wind rides, coins ----------
+
+  // ----- where on his body a piece caught him -----
+  // Which body part a piece cell touched (by height above his feet and front/back), and whether
+  // it was a point (T stem, I end), a corner, or a flat face. That picks the line he says, an
+  // impact for some side hits, and what he rubs afterwards.
+  const PART_SAY = {
+    head: { point: ['Pointy end, right on the noggin!', 'That point went straight for my skull!'], corner: ['Corner to the dome!', 'Right on the edge of my head!'],
+            flat: ['BONK. That’s my head!', 'Flat on the face. Ow.'], I: ['Who drops an I-beam on someone’s HEAD?'], O: ['Square to the noggin!'], T: ['T-time on my head!'] },
+    shoulder: { point: ['Ow! Poked right in the shoulder!'], corner: ['That corner clipped my shoulder!', 'Shoulder! My good shoulder!'], flat: ['Oof, shoulder check!'],
+                L: ['That L hooked my shoulder!'], J: ['Hooked by a J!'] },
+    chest: { any: ['Oof! Right in the chest!', 'Knocked the wind out of me!'], I: ['A whole I to the ribs!'] },
+    back: { any: ['Not from behind!', 'Right in the back!', 'Ow, my spine!'], T: ['Stabbed in the back by a T!'] },
+    gut: { any: ['Oof! My lunch!', 'Right in the gut!'], O: ['That O hit like a truck!'] },
+    butt: { any: ['My BUTT!', 'Right in the rump!', 'Hey, watch the behind!'], S: ['Sneaky S got my behind!'], Z: ['Zapped in the rear!'] },
+    legs: { any: ['My knee!', 'Ow, my shins!', 'Swept the legs!'], I: ['That I took my legs right out!'], corner: ['Corner to the kneecap!'] },
+    feet: { any: ['MY TOE!', 'Ow ow ow, my toes!', 'Right on my foot!'], O: ['Square on the toes!'] },
+  };
+  const PART_AFTER = { head: 'pp_rubHead', shoulder: 'pp2_shoulderRoll', chest: 'pp2_brushOff', back: 'pp2_rubBack', gut: 'pp2_brushOff',
+                       butt: 'pp2_rubButt', legs: 'pp2_rubKnee', feet: 'pp2_hopToe' };
+  const PP2_DUR = { pp2_lookAround: 2.0, pp2_shrug: 1.1, pp2_crack: 1.4, pp2_sneeze: 1.3, pp2_yawn: 1.8, pp2_wipeBrow: 1.2, pp2_hopToe: 1.6,
+                    pp2_rubKnee: 1.5, pp2_rubBack: 1.5, pp2_rubButt: 1.3, pp2_shoulderRoll: 1.4, pp2_shakeHand: 1.4, pp2_brushOff: 1.2,
+                    pp2_faceplant: 1.5, pp2_spinOut: 1.1, pp2_legSweep: 1.4, pp2_conjure: 1.2, pp2_heelClick: 0.9, o_hardhat_tap: 1.6 };
+  Object.assign(PP_DUR, PP2_DUR);
+  // falling-piece cells overlapping his body box
+  function pieceContact() {
+    const C = S.climber, p = S.cur, out = [];
+    if (!p) return out;
+    for (let pr = 0; pr < p.m.length; pr++) for (let pc = 0; pc < p.m.length; pc++) {
+      if (!p.m[pr][pc]) continue;
+      const r = p.y + pr, c = p.x + pc;
+      const x0 = c * CELL, y0 = r * CELL;
+      if (x0 < C.x + HW && x0 + CELL > C.x - HW && y0 < C.y && y0 + CELL > C.y - BODYH) out.push([pr, pc, r, c]);
+    }
+    return out;
+  }
+  function cellShape(m, pr, pc) {
+    const at = (r, c) => r >= 0 && c >= 0 && r < m.length && c < m.length && m[r][c];
+    const up = !at(pr - 1, pc), dn = !at(pr + 1, pc), lf = !at(pr, pc - 1), rt = !at(pr, pc + 1);
+    const n = up + dn + lf + rt;
+    return n >= 3 ? 'point' : n === 2 && (up || dn) && (lf || rt) ? 'corner' : 'flat';
+  }
+  function classifyHit(cells, dy, dx) {
+    const C = S.climber, p = S.cur;
+    // he stands on grid lines, so a block meets either his lower half (feet, shins, hips) or his
+    // upper half (chest, back, shoulders, head); the block's shape and his facing decide the rest
+    let lo = false, hi = false, lead = null;
+    for (const [pr, pc, r, c] of cells) {
+      const mid = C.y - (Math.max(r * CELL, C.y - BODYH) + Math.min((r + 1) * CELL, C.y)) / 2;
+      if (mid < 23) lo = true; else hi = true;
+      const sh = cellShape(p.m, pr, pc);
+      if (!lead || (sh !== 'flat' && lead.sh === 'flat')) lead = { pr, pc, c, sh, mid };
+    }
+    // which side it came from: opposite to the way the piece moved (or where its block sits, for a rotation)
+    const from = dx ? -Math.sign(dx) : Math.sign(colX(lead.c) - C.x) || 1;
+    const shape = lead.sh, front = from === (C.f || 1);
+    let part;
+    if (dy > 0) part = Math.min(...cells.map(([, , , c]) => Math.abs(colX(c) - C.x))) > CELL * 0.45 ? 'shoulder' : 'head';
+    else if (lo && hi) part = front ? 'gut' : 'back';
+    else if (lo) part = !front ? 'butt' : shape === 'flat' || p.t === 'I' ? 'legs' : 'feet';
+    else part = !front ? 'back' : shape === 'point' ? 'head' : shape === 'corner' ? 'shoulder' : 'chest';
+    return { part, piece: p.t, shape, front };
+  }
+  function partLine(hit) {
+    const C = S.climber, o = OUTFIT[outfitOf(C)];
+    if (o && o.hit && Math.random() < 0.4) return pick(o.hit[hit.part] || o.hit.any);
+    const tbl = PART_SAY[hit.part];
+    if (tbl[hit.piece] && Math.random() < 0.5) return pick(tbl[hit.piece]);
+    if (tbl[hit.shape] && Math.random() < 0.7) return pick(tbl[hit.shape]);
+    return pick(tbl.any || tbl.flat || tbl.corner);
+  }
+  // called before the other reactions handle a piece move that ran into him
+  function bodyHit(dx, dy, rot) {
+    const C = S.climber;
+    if (['squash', 'dead', 'win', 'intro', 'hang', 'pull'].includes(C.state)) return;
+    if (C.partHit && C.t - C.partHit.t < 0.9) return;
+    const cells = pieceContact();
+    if (!cells.length) return;
+    const hit = classifyHit(cells, dy, dx);
+    C.partHit = Object.assign(hit, { t: C.t });
+    C.partLine = partLine(hit);
+    grunt(hit.part === 'feet' || hit.part === 'butt' ? 'yelp' : 'ow');
+    C.after = PART_AFTER[hit.part];
+    C.angry = 'part';
+    // a few side hits get their own impact, by where they landed
+    if (!dy && C.state === 'ground' && hit.piece !== 'O') {
+      const imp = hit.part === 'legs' || hit.part === 'feet' ? 'pp2_legSweep'
+        : hit.part === 'back' || hit.part === 'butt' ? 'pp2_faceplant'
+        : hit.part === 'shoulder' && hit.shape !== 'flat' ? 'pp2_spinOut' : null;
+      if (imp) C.impact = { name: imp, t0: C.t, until: C.t + PP_DUR[imp] };
+    }
+  }
+
+  // ----- outfit personalities -----
+  const outfitOf = C => C.outfit || PREF.climber;
+  const OUTFIT = {
+    party: { idle: ['o_party_shimmy'], win: ['o_party_disco', 'pp_dance', 'celebrate', 'o_party_disco'],
+             start: ['Let’s get this party started!', 'Party in the well!'], chat: ['Woo! Woo!', 'Who brought snacks?', 'This place needs a disco ball.'],
+             hit: { any: ['Party foul!', 'Hey, that’s not how you dance!', 'Rude! I’m celebrating here!'] }, cheer: ['PARTY!', 'Woooo!'] },
+    hardhat: { idle: ['o_hardhat_survey'], fidget: ['o_hardhat_tap'], win: ['o_hardhat_thumbs', 'celebrate', 'o_hardhat_thumbs', 'pp_flex'],
+               start: ['Hard hat zone!', 'Safety first, climbing second.'], chat: ['Structurally… questionable.', 'Who built this, anyway?', 'Needs more scaffolding.'],
+               hit: { head: ['Good thing I wear a hat!', 'Hat: one. Block: zero.'], any: ['That’s a workplace injury!', 'I’m filing a report!'] }, cheer: ['Up to code!'] },
+    ninja: { idle: ['o_ninja_stance'], win: ['o_ninja_bow', 'celebrate', 'o_ninja_bow', 'pp_flex'], air: 'o_ninja_tuck',
+             start: ['…', 'Silent. Swift. Climbing.'], chat: ['…', 'The wind tells me things.', 'Patience.'],
+             hit: { any: ['You got lucky.', 'A worthy strike.', 'Hmph. Not bad.'] }, cheer: ['Hiyah!'] },
+    diver: { idle: ['o_diver_stroke'], win: ['o_diver_dive', 'celebrate', 'o_diver_dive', 'pp_waveBig'], sink: 'o_diver_tread',
+             start: ['Just keep climbing!', 'Bubbles!'], chat: ['Is it wet up there?', 'I can hold my breath for ages.', 'Glub. Just practising.'],
+             hit: { any: ['Ow! Shark?!', 'That’s not a fish!'] }, cheer: ['Making a splash!'] },
+    fire: { idle: ['o_fire_hose'], win: ['o_fire_salute', 'celebrate', 'o_fire_salute', 'pp_flex'],
+            start: ['Stand back, citizens!', 'Nothing I can’t handle.'], chat: ['Smells like trouble.', 'All clear up here?', 'Hose? Check.'],
+            hit: { any: ['That’s going in my report!', 'I’ve been hit by worse. Probably.'] }, lava: ['Even I can’t put THIS out!'], cheer: ['Rescue complete!'] },
+    crown: { idle: ['o_crown_wave'], win: ['o_crown_triumph', 'o_crown_wave', 'o_crown_triumph', 'pp_flex'],
+             start: ['Make way for the king!', 'Bow, blocks!'], chat: ['Peasant blocks.', 'The view is beneath me. Literally.', 'Fetch me a ladder.'],
+             hit: { head: ['Mind the CROWN!'], any: ['How DARE you strike the king!', 'Off with your blocks!'] }, cheer: ['Kneel!'] },
+    astro: { idle: ['o_astro_float'], win: ['o_astro_flag', 'celebrate', 'o_astro_flag', 'pp_waveBig'], air: 'o_astro_spacewalk',
+             start: ['One small step…', 'Houston, I’m going up.'], chat: ['Gravity is so heavy here.', 'Houston, we have a block.', 'Is this the moon?'],
+             hit: { head: ['Helmet’s cracked!'], any: ['Houston, we have a problem.', 'Debris! Debris!'] }, cheer: ['One giant leap!'] },
+  };
+  const outfitLine = (C, kind, fallback) => { const o = OUTFIT[outfitOf(C)]; return o && o[kind] && Math.random() < 0.6 ? pick(o[kind]) : pick(fallback); };
+  // the mood list gets the outfit's own idles; plus more fidgets for everyone
+  function moreMood(C, m) {
+    const o = OUTFIT[outfitOf(C)];
+    if (o) m.push(...o.idle, ...o.idle);
+    if (idleOnGround(C) && !C.pp && Math.random() < 0.25) {
+      const f = ['pp2_lookAround', 'pp2_shrug', 'pp2_crack', 'pp2_sneeze', 'pp2_yawn'].concat(o && o.fidget ? o.fidget : []);
+      startPP(pick(f));
+    }
+  }
+  // standing on a one-block-wide top: drops on both sides
+  function narrowTop() {
+    const C = S.climber, r = Math.round(C.y / CELL), c = Math.floor(C.x / CELL);
+    return r < ROWS && c > 0 && c < COLS - 1 && !solid(r, c - 1) && !solid(r, c + 1) && solid(r, c);
+  }
+  // a falling piece right above him (he tiptoes under it)
+  function pieceOverhead() {
+    const C = S.climber, p = S.cur;
+    if (!p) return false;
+    const c = Math.floor(C.x / CELL);
+    return p.m.some((row, pr) => row.some((v, pc) => v && p.x + pc === c && (p.y + pr + 1) * CELL < C.y - BODYH));
+  }
+
+  // ----- the Wizard's Tower: every 10 seconds he conjures a piece to climb on -----
+  const CONJURE_EVERY = 10;
+  const CONJURE_SAY = ['Abracadabra!', 'Stairs, coming right up!', 'I’ll build it myself!', 'Presto!', 'Who needs you? I’ve got magic!'];
+  // try every piece, rotation and column, dropped like a real piece, and keep the one that lifts
+  // his best reachable spot the most (and doesn't land on anyone or clear a line)
+  function conjurePlan() {
+    const C = S.climber, before = planStack().bestY;
+    let best = null;
+    for (const t of TYPES) {
+      let m = clone(SHAPES[t]);
+      for (let rot = 0; rot < (t === 'O' ? 1 : 4); rot++, m = rotateM(m, 1)) {
+        for (let x = -2; x < COLS; x++) {
+          let y = -3;
+          if (collide(m, x, y)) continue;
+          while (!collide(m, x, y + 1)) y++;
+          const cells = [];
+          m.forEach((row, pr) => row.forEach((v, pc) => { if (v) cells.push([y + pr, x + pc]); }));
+          if (cells.some(([r]) => r < 2)) continue;
+          if (S.cur && cells.some(([r, c]) => pieceHas(r, c))) continue;
+          if (climbers().some(K => cells.some(([r, c]) => c * CELL < K.x + HW && c * CELL + CELL > K.x - HW && r * CELL < K.y && r * CELL + CELL > K.y - BODYH - 4))) continue;
+          for (const [r, c] of cells) S.board[r][c] = t;
+          const full = cells.some(([r]) => S.board[r].every(v => v));
+          const after = full ? before : planStack().bestY;
+          for (const [r, c] of cells) S.board[r][c] = 0;
+          if (full) continue;
+          const mid = cells.reduce((sum, [, c]) => sum + colX(c), 0) / cells.length, near = Math.abs(mid - C.x);
+          const top = Math.min(...cells.map(([r]) => r)) * CELL;
+          let score;
+          if (after < before) score = 1000 + (before - after) * 2 - near * 0.2;
+          else {
+            // nothing lifts him yet: build up right beside him so the next spell can (never over his head)
+            const myCol = Math.floor(C.x / CELL);
+            if (near > 2.5 * CELL || cells.some(([r, c]) => c === myCol && r * CELL < C.y)) continue;
+            score = (C.y - top) * 0.5 - near * 0.3;
+          }
+          score += Math.random() * 70 - (t === 'I' ? 40 : 0);   // a mix of shapes, not always the tall I
+          if (!best || score > best.score) best = { score, t, cells };
+        }
+      }
+    }
+    return best;
+  }
+  function conjureTick(dt) {
+    if (!wld().conjure) return;
+    S.conjT = (S.conjT ?? CONJURE_EVERY) - dt;
+    // 1.2 s ahead, the climber who will cast it starts the spell
+    if (S.conjT <= 1.2 && !S.conjBy) {
+      const ok = climbers().filter(K => K.state === 'ground' && !K.alert && !K.pp && !K.rec);
+      if (!ok.length) { S.conjT = 2; return; }
+      const K = pick(ok), lead = S.climber;
+      S.climber = K; startPP('pp2_conjure'); say(pick(CONJURE_SAY), 1.4); S.climber = lead;
+      S.conjBy = K;
+      sfx('charm');
+    }
+    if (S.conjT > 0) return;
+    S.conjT = CONJURE_EVERY;
+    const K = S.conjBy; S.conjBy = null;
+    if (!K || !climbers().includes(K)) return;
+    const lead = S.climber; S.climber = K;
+    const plan = conjurePlan();
+    if (plan) {
+      S.serial++;
+      for (const [r, c] of plan.cells) {
+        S.board[r][c] = plan.t; S.ids[r][c] = S.serial; S.fx[r][c] = 'magic'; S.crk[r][c] = 0; S.crm[r][c] = 0;
+        addParts(colX(c), r * CELL + CELL / 2, '#b07cff', 6, 90);
+      }
+      S.magicT = 0.8; sfx('zap');
+    } else say(pick(['Hmm. Nothing to build.', 'My magic’s on a break.']), 1.3);
+    S.climber = lead;
+  }
+
+  // ----- Windy Peak: a gust can carry him onto the falling piece -----
+  // When the wind has pushed him next to the falling piece he hops onto it. Then he is stuck riding
+  // it, dizzy while you move it around, and can't jump for the top until it lands.
+  function windHop() {
+    const C = S.climber, p = S.cur;
+    // mid-hop: steer for the top of the piece
+    if (C.state === 'air' && C.windHop && C.windHop === S.pieceNo && C.hopX != null && !C.tumble) {
+      const gap = C.hopX - C.x;
+      C.vx = Math.sign(gap) * Math.min(110, Math.abs(gap) * 8); C.f = Math.sign(gap) || C.f;
+      return;
+    }
+    if (!p || S.slam || C.windRide || C.tumble || !(C.state === 'ground' || C.state === 'air') || C.alert) return;
+    let tgt = null;
+    for (let pr = 0; pr < p.m.length; pr++) for (let pc = 0; pc < p.m.length; pc++) {
+      if (!p.m[pr][pc] || (pr > 0 && p.m[pr - 1][pc])) continue;
+      const r = p.y + pr, c = p.x + pc, topY = r * CELL, dx = colX(c) - C.x;
+      if (topY < CELL || topY > C.y + 4 || C.y - topY > JUMP_H - 10 || Math.abs(dx) > 1.6 * CELL) continue;
+      if (solid(r - 1, c) || solid(r - 2, c)) continue;
+      if (!tgt || Math.abs(dx) < Math.abs(tgt.dx)) tgt = { dx, topY, x: colX(c) };
+    }
+    if (!tgt) return;
+    C.windHop = S.pieceNo; C.hopX = tgt.x;
+    if (C.state === 'ground') {
+      startJump({ f: Math.sign(tgt.dx) || C.f, v: Math.sqrt(2 * G * (C.y - tgt.topY + BODYH + 6)), vx: Math.sign(tgt.dx) * 60 });
+      C.crouchT = 0.06;
+    } else C.steer = Math.sign(tgt.dx) || C.steer;
+    if (C.sayT <= 0) say(pick(['Whoa, the wind!', 'Hey, a ride!', 'Wheee—']), 1.1);
+  }
+  // after landing: if that hop put him on the piece, he is now riding it
+  function windRideCheck() {
+    const C = S.climber;
+    if (C.windHop && C.windHop === S.pieceNo && supportUnder(C.x, C.y) === 'piece') {
+      C.windRide = S.pieceNo; C.windHop = null;
+      say(pick(['Uh oh. I’m on it now.', 'Okay… nobody move.', 'Is this thing safe?']), 1.4);
+    }
+  }
+  // riding it: true while it holds him (no other plans, no jumping for the top)
+  function windRiding() {
+    const C = S.climber;
+    if (!C.windRide) return false;
+    if (C.windRide !== S.pieceNo) {
+      // the piece landed: back on solid ground, still woozy
+      C.windRide = null;
+      if (C.state === 'ground') { startPP('pp2_wipeBrow'); say(pick(['Finally. Solid ground.', 'Never again.', 'The room is spinning…']), 1.4); }
+      return false;
+    }
+    return C.state === 'ground' || C.state === 'dazed';
+  }
+
+  // ----- coins and the shop -----
+  // Coins are earned by playing (score, escapes, dailies) and spent on outfits in the shop. This is
+  // the in-game half of the money plan in docs/monetization.md; nothing here charges real money.
+  const PRICES = { party: 150, hardhat: 250, ninja: 300, diver: 300, fire: 400, astro: 500, crown: 600 };
+  const coins = () => store.get('coins', 0);
+  function addCoins(n) { store.set('coins', coins() + n); return coins(); }
+  function coinsFor(run, final, escaped) {
+    return 5 + Math.floor(final / 100) + (run.hazard && escaped ? 25 : 0) + (run.mode === 'daily' ? 10 : 0) + (run.swarm ? Math.floor(S.time / 15) * 3 : 0);
+  }
+  function renderShop() {
+    $('coinBal').textContent = coins().toLocaleString();
+    const list = $('shopList'); list.replaceChildren();
+    const have = unlockedIds();
+    for (const k of CLIMBERS) {
+      if (k.id === 'stick') continue;
+      const row = document.createElement('div'); row.className = 'shoprow';
+      const name = document.createElement('span'); name.textContent = k.name;
+      const btn = document.createElement('button'); btn.type = 'button';
+      if (have.includes(k.id)) { btn.textContent = 'Owned'; btn.disabled = true; btn.className = 'ghost'; }
+      else {
+        const price = PRICES[k.id] || 300;
+        btn.textContent = `${price} coins`; btn.className = 'ghost';
+        if (coins() < price) { btn.disabled = true; btn.title = `Earn ${price - coins()} more coins, or unlock it free: ${k.how}`; }
+        btn.addEventListener('click', () => {
+          if (coins() < price) return;
+          addCoins(-price);
+          store.set('unlocked', unlockedIds().concat([k.id]));
+          PREF.climber = k.id; savePrefs(); sfx('unlock');
+          $('shopNote').textContent = `${k.name} is yours! Selected for your next climb.`;
+          renderShop();
+        });
+      }
+      const how = document.createElement('small'); how.textContent = have.includes(k.id) ? '' : `or free: ${k.how}`;
+      row.append(name, btn, how); list.append(row);
+    }
+  }
+  function showShop() { renderShop(); $('shopNote').textContent = ''; showPanel('shop'); }
+  $('shopBtn').addEventListener('click', showShop);
+  $('shopBack').addEventListener('click', () => showMenu());
+
   // ---------- game flow ----------
   function startGame() {
     S = newState();
@@ -3514,7 +3839,7 @@
     store.set('stats', STATS);
     best = (localScores(scoreKey(S.run))[0] || { s: 0 }).s;
     refill(); spawn();
-    say(S.run.hazard ? pick(['Get me out of here!', 'Build me some stairs!', 'Is it getting warm in here?']) : pick(SAY.start), 1.8);
+    say(S.run.hazard ? pick(['Get me out of here!', 'Build me some stairs!', 'Is it getting warm in here?']) : outfitLine(S.climber, 'start', SAY.start), 1.8);
     overlay.hidden = true;
     for (const k in panels) panels[k].hidden = true;
     $('pauseBtn').textContent = 'Pause';
@@ -3547,6 +3872,7 @@
     store.set('stats', STATS);
     const fresh = checkUnlocks();
     const rank = recordScore(run, final);
+    const earned = coinsFor(run, final, escaped); addCoins(earned);
     submitShared(run, final);
     best = Math.max(best, final);
     const when = `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}`;
@@ -3574,7 +3900,7 @@
       sfx('over'); title = 'Your stack hit the ceiling.';
       text = `${tag}He was at ${C.peak} m. Score: ${pts}.${rankTxt}`;
     }
-    showCard(title, text, 'Play again', false);
+    showCard(title, text + ` +${earned} coins.`, 'Play again', false);
     const ul = $('ovUnlock');
     if (fresh.length) { ul.textContent = `New climber unlocked: ${fresh.join(', ')}! Pick it in the menu.`; ul.hidden = false; setTimeout(() => sfx('unlock'), 700); }
     $('pauseBtn').textContent = 'Pause';
@@ -3756,8 +4082,8 @@
     [76, 0, 0, 0, 74, 0, 72, 0, 69, 0, 0, 0, 72, 0, 74, 0], [71, 0, 0, 0, 74, 0, 79, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   ];
   const ROOT = [48, 43, 45, 41, 41, 43, 45, 43];
-  const KEY = { garden: 0, ice: 2, wind: -3, jelly: 5, ruins: -5 };
-  const LEAD = { garden: 'square', ice: 'triangle', wind: 'sawtooth', jelly: 'square', ruins: 'triangle' };
+  const KEY = { garden: 0, ice: 2, wind: -3, jelly: 5, magic: -5 };
+  const LEAD = { garden: 'square', ice: 'triangle', wind: 'sawtooth', jelly: 'square', magic: 'triangle' };
   const mus = { next: 0, step: 0 };
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
   function setMusicFor() { mus.step = 0; }
@@ -3820,6 +4146,7 @@
     ctx.fillText(!run ? 'the top ↑ (he wants it)' : run.swarm ? `swarm · ${climbers().length} climber${climbers().length > 1 ? 's' : ''} · next in ${Math.ceil(S.swarmT)}s · ${wld().name}`
       : run.mode === 'classic' ? `the top ↑ keep him from it · ${wld().name}`
       : `${run.mode === 'daily' ? 'daily · ' : ''}the way out ↑ help him up! · ${wld().name}`, 6, TOP - 16);
+    if (run && wld().conjure && S.mode === 'play') { ctx.textAlign = 'right'; ctx.fillStyle = '#9a5cf0'; ctx.fillText(`magic in ${Math.max(0, Math.ceil(S.conjT ?? CONJURE_EVERY))}s`, BW - 30, TOP - 34); ctx.textAlign = 'left'; }
   }
 
   function drawRuler() {
@@ -3924,7 +4251,10 @@
     let name = 'idle', t = C.t, ox = C.x, oy = C.y, speed = 1;
     switch (C.state) {
       case 'intro': name = 'pp_waveBig'; break;
-      case 'dead': name = { lava: 'pp_deathBurn', water: 'pp_deathSink' }[C.deathKind] || 'pp_deathSwoon'; t = C.t - C.deathAt; break;
+      case 'dead':
+        name = { lava: 'pp_deathBurn', water: 'pp_deathSink' }[C.deathKind] || 'pp_deathSwoon'; t = C.t - C.deathAt;
+        if (C.deathKind === 'water' && outfitOf(C) === 'diver' && t < 1.4) name = 'o_diver_tread';   // he tries to swim first
+        break;
       case 'ground': {
         if (C.pp && C.t < C.pp.until) { name = C.pp.name; t = C.t - C.pp.t0; break; }
         if (C.topAnim && C.t < C.topAnim.until) { name = C.topAnim.name; t = C.topAnim.t; break; }
@@ -3936,14 +4266,17 @@
         else if (C.crouchT > 0) { name = 'crouch'; t = C.crouchLen - C.crouchT; }
         else if (C.stumbleT > 0) name = 'stumble';
         else if (C.landT > 0) name = 'land';
+        else if (C.windRide && C.windRide === S.pieceNo && riding) name = 'pp2_dizzyRide';
         else if (v > 70) { name = 'run'; speed = v / 105; }
+        else if (v > 6 && pieceOverhead()) { name = 'pp2_sneak'; speed = Math.max(0.5, v / 30); }
         else if (v > 6) { name = 'walk'; speed = Math.max(0.5, v / 44); }
         else if (riding || C.wobble > 0.15) name = 'balance';
         else if (C.intent && C.intent.type === 'wait') name = 'lookUp';
         else if (C.windT > 0 && S.wind) { name = 'pp_windBrace'; C.f = -S.wind.dir; }
         else {
           const ed = C.mood === 'idle' ? edgeDir() : 0;
-          if (ed) { name = 'pp_edgePeer'; C.f = ed; } else name = C.mood;
+          if (C.mood === 'idle' && narrowTop()) name = 'pp2_balanceArms';
+          else if (ed) { name = 'pp_edgePeer'; C.f = ed; } else name = C.mood;
         }
         break;
       }
@@ -3951,6 +4284,8 @@
         const tm = topAirMotion();
         if (tm) { name = tm.name; t = tm.t; break; }
         if (C.bounceT > 0 && !C.tumble) { name = 'pp_bounceSpread'; break; }
+        const oair = OUTFIT[outfitOf(C)] && OUTFIT[outfitOf(C)].air;
+        if (oair && !C.tumble && (oair === 'o_ninja_tuck' ? C.vy < -60 : C.vy > 60)) { name = oair; break; }
         if (C.tumble) name = 'tumble';
         else if (C.vy < 0) { name = 'jumpUp'; t = C.airT; }
         else name = 'fallDown';
@@ -3971,8 +4306,8 @@
         name = 'squashed'; t = 0.7 - C.squashT; break;
       case 'win': {
         // a victory routine: hop, dance, flex, wave
-        const k = Math.floor(C.winT / 1.6) % 4;
-        name = ['celebrate', 'pp_dance', 'pp_flex', 'pp_waveBig'][k]; oy = 0; t = C.winT % 1.6;
+        const k = Math.floor(C.winT / 1.6) % 4, ow = OUTFIT[outfitOf(C)];
+        name = (ow ? ow.win : ['celebrate', 'pp_dance', 'pp_flex', 'pp_waveBig'])[k]; oy = 0; t = C.winT % 1.6;
         break;
       }
     }
@@ -3980,7 +4315,10 @@
     if (nm) { name = nm.name; t = nm.t; speed = nm.speed || speed; }
     if (C.state === 'dead' || (C.pp && C.state === 'ground')) return { name, t, ox, oy, speed };
     // riding poses first, then recoveries take priority over them
-    return recoverMotion(sideMotion(rideMotion({ name, t, ox, oy, speed })));
+    const out = recoverMotion(sideMotion(rideMotion({ name, t, ox, oy, speed })));
+    // an impact chosen by where the piece caught him wins while it plays
+    if (C.impact && C.t < C.impact.until && (C.state === 'ground' || C.state === 'dazed')) return Object.assign({}, out, { name: C.impact.name, t: C.t - C.impact.t0 });
+    return out;
   }
   let lastWorld = null, fromWorld = null, fadeT = 0, fadeLen = 0.12, fadeEase = 'smooth', lastName = '', lastF = 0, animStart = 0;
   function worldPose(clock) {
