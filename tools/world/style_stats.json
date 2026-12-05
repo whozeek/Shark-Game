@@ -1,0 +1,46 @@
+{
+ "source": "tools/geo/real_bridgeport.json (statistics only)",
+ "nodes": 1527,
+ "edges": 1603,
+ "degree_share": {
+  "1": 0.148,
+  "2": 0.633,
+  "3": 0.191,
+  "4": 0.028,
+  "5": 0.001
+ },
+ "edge_len_m": {
+  "p10": 17,
+  "median": 80,
+  "p90": 203,
+  "mean": 100
+ },
+ "class_share": {
+  "0": 0.029,
+  "1": 0.461,
+  "2": 0.437,
+  "4": 0.029,
+  "5": 0.04,
+  "6": 0.004
+ },
+ "bend_deg_at_degree2": {
+  "median": 3.5,
+  "p90": 88.7
+ },
+ "direction_hist_15deg": [
+  0.082,
+  0.047,
+  0.042,
+  0.107,
+  0.089,
+  0.085,
+  0.092,
+  0.062,
+  0.078,
+  0.11,
+  0.124,
+  0.082
+ ],
+ "junction_share": 0.219,
+ "edges_per_node": 1.05
+}
