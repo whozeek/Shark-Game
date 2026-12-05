@@ -2321,18 +2321,15 @@ function wdSvg(){
   // contiguous regions: one block per district, coloured by city; locked districts are dimmed
   lay.list.forEach(t=>{
     const d=WORLD_DATA.districts[t.k],i=WD.camp[t.k],cy=WORLD_DATA.cities[d.city],done=(st[i]||0)>=1,open=wdOpen(i),isCur=i===cur;
-    const fill=done?cy.color:open?mixHex(cy.color,'#ffffff',.25):mixHex(cy.color,'#9aa3a8',.7);
+    const fill=done?cy.color:open?mixHex(cy.color,'#ffffff',.25):mixHex(cy.color,'#aab2b6',.5);
     let g='<g class="wmt" data-i="'+i+'" tabindex="0" role="button" aria-label="'+esc(d.name+', '+cy.name+(done?', cleared '+(st[i]||0)+' stars':open?', open':', locked')+(isCur?', selected':''))+'"><title>'+esc(open?d.name:'District '+(t.k+1)+' (locked)')+'</title>';
-    g+='<rect x="'+t.ax+'" y="'+t.ay+'" width="'+t.w+'" height="'+t.h+'" fill="'+fill+'" stroke="#fff" stroke-width="34" stroke-linejoin="round"/>';
+    g+='<rect x="'+t.ax+'" y="'+t.ay+'" width="'+t.w+'" height="'+t.h+'" fill="'+fill+'" stroke="#fff" stroke-width="34" stroke-linejoin="round" rx="40"/>';
     g+='<text x="'+(t.ax+t.w/2)+'" y="'+(t.ay+t.h/2+110)+'" font-size="'+(nar?380:330)+'" font-weight="800" text-anchor="middle" fill="'+(open?'#14202a':'#5d6a73')+'" opacity="'+(open?.85:.7)+'" style="paint-order:stroke" stroke="#fff" stroke-width="50" font-family="Outfit,Arial,sans-serif">'+(done?'✓':open?(t.k+1):'🔒')+'</text>';
     g+='</g>';h+=g;
   });
   // the sea, lakes and rivers of the world (the same polygons the 3D districts are cut from)
   let wat='';for(const s of F.seas)wat+='<polygon points="'+pt(s.poly)+'"/>';for(const s of F.lakes)wat+='<polygon points="'+pt(s.poly)+'"/>';for(const s of F.rivers)wat+='<polygon points="'+pt(s.poly)+'"/>';
   h+='<g fill="#7db4d4" stroke="#fff" stroke-width="20" opacity=".92" pointer-events="none">'+wat+'</g>';
-  // the roads that cross the borders
-  let rd='';for(const id in W.G)for(const g of W.G[id])if(g.cls==='a'&&(g.side==='E'||g.side==='S')){const dx=g.side==='E'?1:0,dy=1-dx,L=330;rd+='<line x1="'+(g.x-dx*L)+'" y1="'+(g.y-dy*L)+'" x2="'+(g.x+dx*L)+'" y2="'+(g.y+dy*L)+'" stroke-width="60"/>'}
-  h+='<g stroke="#fff" stroke-linecap="round" opacity=".9" pointer-events="none">'+rd+'</g>';
   // the selected district
   if(cur>=0){const t=lay.tiles[wdDef(cur).id];h+='<rect x="'+(t.ax+30)+'" y="'+(t.ay+30)+'" width="'+(t.w-60)+'" height="'+(t.h-60)+'" fill="none" stroke="#2a7de1" stroke-width="80" rx="60" pointer-events="none">'+(ui.rm?'':'<animate attributeName="stroke-opacity" values=".4;1;.4" dur="2.4s" repeatCount="indefinite"/>')+'</rect>'}
   // cities: name and progress ring
@@ -7452,7 +7449,7 @@ function farTown(idx){
       hs.forEach((s,k)=>{
         const apt=k===2&&s[2]<.3,ww=apt?27:21+s[3]*5,dd=apt?26:17+s[4]*4,hh=((apt?22+s[3]*8:9+s[2]*4)*St.hm+St.ha),wc=apt?APTS[Math.floor(s[5]*4)]:St.w[Math.floor(s[5]*St.w.length)%St.w.length];
         c.houses.push([s[0],s[1],ww,dd,hh,wc,rf[Math.floor(s[3]*rf.length)%rf.length],R()]);hsum+=hh});
-      if(hs.length)c.masses.push([bx+50,by+50,66,66,Math.max(8,hsum/hs.length),St.w[(cc*3+r)%St.w.length],R()]);
+      if(hs.length&&(!L.wd||freeP(bx+50,by+50,34)))c.masses.push([bx+50,by+50,66,66,Math.max(8,hsum/hs.length),St.w[(cc*3+r)%St.w.length],R()]);
       if(R()<.6&&freeP(bx+50,by+50,8))c.trees.push([bx+50,by+50,.7+R()*.3,R()<.5?0:1,0]);
     }else if(t==='B'){
       gq(bx+6,by+6,bx+S-6,by+S-6,-.38,P.plaza);
