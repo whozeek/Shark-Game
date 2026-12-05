@@ -128,6 +128,35 @@
   let best = 0;
   try { best = +localStorage.getItem('stack-stumble-best') || 0; } catch (e) {}
 
+  // ---------- several climbers ----------
+  // Most code reads S.climber. With more than one climber (Swarm mode) each one takes a turn as
+  // S.climber, and his animation state (springs, pose blend, recovery watcher) is swapped in with him.
+  const ANIMS = new WeakMap();
+  function animStash(C) {
+    ANIMS.set(C, { an: Object.assign({}, AN, { sp: Object.assign({}, AN.sp) }), rw: Object.assign({}, RW),
+                   wp: [lastWorld, fromWorld, fadeT, fadeLen, fadeEase, lastName, lastF, animStart] });
+  }
+  function animUnstash(C) {
+    const a = ANIMS.get(C);
+    if (!a) { AN.C = null; RW.C = null; lastWorld = fromWorld = null; fadeT = 0; lastName = ''; lastF = 0; animStart = 0; return; }
+    Object.assign(AN, a.an); Object.assign(RW, a.rw);
+    [lastWorld, fromWorld, fadeT, fadeLen, fadeEase, lastName, lastF, animStart] = a.wp;
+  }
+  const climbers = () => (S.climbers && S.climbers.length ? S.climbers : [S.climber]);
+  // run fn once per climber with that climber as S.climber; the lead climber is back in place afterwards
+  function eachClimber(fn, anim = false) {
+    const list = climbers();
+    if (list.length === 1) return fn(list[0], 0);
+    const lead = S.climber;
+    list.forEach((C, i) => {
+      S.climber = C;
+      if (anim) animUnstash(C);
+      try { fn(C, i); } finally { if (anim) animStash(C); }
+    });
+    S.climber = lead;
+    if (anim) animUnstash(lead);
+  }
+
   // ---------- world queries ----------
   // walls and floor are solid but he never climbs them; he climbs pieces only
   function pieceHas(r, c) {
@@ -192,12 +221,14 @@
 
   // every change to the falling piece goes through here, so he can ride it, hang from it, or get hit by it
   function pieceAction(fn) {
-    const C = S.climber;
-    const riding = (C.state === 'ground' || C.state === 'dazed') && supportUnder(C.x, C.y) === 'piece';
-    const hanging = (C.state === 'hang' || C.state === 'pull') && C.anchor && C.anchor.piece;
+    const before = climbers().map(C => ({
+      riding: (C.state === 'ground' || C.state === 'dazed') && supportUnder(C.x, C.y) === 'piece',
+      hanging: (C.state === 'hang' || C.state === 'pull') && C.anchor && C.anchor.piece }));
     const p = S.cur, px = p.x, py = p.y, pm = p.m;
     const res = fn();
-    if (S.cur === p && (p.x !== px || p.y !== py || p.m !== pm)) afterPieceMove(p.x - px, p.y - py, p.m !== pm, riding, hanging);
+    if (S.cur === p && (p.x !== px || p.y !== py || p.m !== pm)) {
+      eachClimber((C, i) => afterPieceMove(p.x - px, p.y - py, p.m !== pm, before[i].riding, before[i].hanging));
+    }
     return res;
   }
   function spawn(t) {
@@ -206,8 +237,9 @@
     S.cur.fx = specialFor();
     refill();
     S.dropT = 0; S.lockT = 0; S.lockResets = 0;
+    S.aimT = S.aimMax = aimTime();
     if (collide(S.cur.m, S.cur.x, S.cur.y)) return gameOver('topout');
-    resolveOverlap(0, 0);
+    eachClimber(() => resolveOverlap(0, 0));
     drawMinis();
   }
   const grounded = () => collide(S.cur.m, S.cur.x, S.cur.y + 1);
@@ -249,20 +281,17 @@
   }
   function holdPiece() {
     if (!S.canHold) return;
-    const C = S.climber;
-    const riding = (C.state === 'ground' || C.state === 'dazed') && supportUnder(C.x, C.y) === 'piece';
-    if ((C.state === 'hang' || C.state === 'pull') && C.anchor && C.anchor.piece) rideHoldSwap('hang');
+    const riding = climbers().map(C => (C.state === 'ground' || C.state === 'dazed') && supportUnder(C.x, C.y) === 'piece');
+    eachClimber(C => { if ((C.state === 'hang' || C.state === 'pull') && C.anchor && C.anchor.piece) rideHoldSwap('hang'); });
     const t = S.cur.t;
     if (S.hold) { const h = S.hold; S.hold = t; spawn(h); }
     else { S.hold = t; spawn(); }
-    if (riding) rideHoldSwap('ride');
+    eachClimber((C, i) => { if (riding[i]) rideHoldSwap('ride'); });
     S.canHold = false;
     drawMinis();
   }
   function lock(hard, dist) {
-    const C = S.climber;
-    const body = C.state === 'ground' || C.state === 'dazed';
-    const riding = body && supportUnder(C.x, C.y) === 'piece';
+    const ridingAll = climbers().map(C => (C.state === 'ground' || C.state === 'dazed') && supportUnder(C.x, C.y) === 'piece');
     const { m, x, y, t } = S.cur;
     let over = false;
     const cells = [];
@@ -275,10 +304,10 @@
       S.fx[y + r][x + c] = S.cur.fx || 0; S.crm[y + r][x + c] = 0;
       cells.push([y + r, x + c]);
     }
-    // whatever he was holding on the piece is now part of the stack
-    if (C.anchor && C.anchor.piece) { C.anchor = { piece: false, r: C.anchor.r + y, c: C.anchor.c + x, f: C.anchor.f }; }
+    // whatever they were holding on the piece is now part of the stack
+    for (const C of climbers()) if (C.anchor && C.anchor.piece) C.anchor = { piece: false, r: C.anchor.r + y, c: C.anchor.c + x, f: C.anchor.f };
 
-    // clear lines; anything above a cleared row (him included) drops with it
+    // clear lines; anything above a cleared row (climbers included) drops with it
     const cleared = [];
     for (let r = 0; r < ROWS; r++) if (S.board[r].every(v => v)) cleared.push(r);
     if (cleared.length) {
@@ -289,7 +318,8 @@
         S.crm.splice(r, 1); S.crm.unshift(Array(COLS).fill(0));
         S.crk.splice(r, 1); S.crk.unshift(Array(COLS).fill(0));
       }
-      if (C.state !== 'win' && C.state !== 'intro') {
+      eachClimber(C => {
+        if (C.state === 'win' || C.state === 'intro' || C.state === 'dead') return;
         const below = cleared.filter(r => r * CELL >= C.y - 0.5).length;
         if (C.state === 'hang' || C.state === 'pull' || C.state === 'climb') {
           const a = C.anchor;
@@ -299,10 +329,10 @@
         } else {
           C.y = Math.min(BH, C.y + below * CELL);
         }
-      }
+        if (C.state === 'ground' && !C.pp && !C.alert && Math.random() < 0.6) { startPP('pp_jumpScare'); grunt('yelp'); }
+      });
       S.flash = 0.18;
       for (const r of cleared) for (let c = 0; c < COLS; c++) addParts(colX(c), r * CELL + CELL / 2, T.p[TYPES[(r + c) % 7]], 2, 120);
-      if (C.state === 'ground' && !C.pp && !C.alert && Math.random() < 0.6) { startPP('pp_jumpScare'); grunt('yelp'); }
     }
     const n = cleared.length;
     S.score += LINE_SCORE[n] * S.level;
@@ -310,14 +340,14 @@
     S.level = 1 + Math.floor(S.lines / 10);
 
     S.shake = Math.min(12, S.shake + 1.5 + (hard ? dist * 0.3 : 0) + n * 3);
-    knock(cells, hard, dist, n, riding);
+    eachClimber((C, i) => knock(cells, hard, dist, n, ridingAll[i]));
     lockDust(cells, hard);
     S.thump = Math.min(1.4, S.thump + (hard ? 0.7 + dist * 0.03 : 0.4));
     sfx(n ? 'clear' + n : (hard ? 'slam' : 'lock'));
 
     S.canHold = true;
     if (over) return gameOver('topout');
-    resolveOverlap(0, 0);
+    eachClimber(() => resolveOverlap(0, 0));
     spawn();
   }
 
@@ -1034,7 +1064,7 @@
         break;
     }
     recoverWatch(dt);
-    C.peak = Math.max(C.peak, altitude());
+    C.peak = Math.max(C.peak, altitudeOne());
   }
   // last resort: put him back on top of the stack in his column
   function rescueClimber() {
@@ -1043,7 +1073,8 @@
     let r = 0; while (r < ROWS && !solidB(r, c)) r++;
     Object.assign(C, { x: colX(c), y: r * CELL, vx: 0, vy: 0, state: 'air', anchor: null, alert: null, intent: null, tumble: false, rot: 0 });
   }
-  const altitude = () => Math.max(0, Math.min(100, Math.round((1 - S.climber.y / BH) * 100)));
+  const altitude = () => Math.max(...climbers().map(K => Math.max(0, Math.min(100, Math.round((1 - K.y / BH) * 100)))));
+  const altitudeOne = () => Math.max(0, Math.min(100, Math.round((1 - S.climber.y / BH) * 100)));
 
   // ---------- reactions: ride ----------
   // Grabbing, hanging from and riding the falling piece. Per-climber state lives in C.rd:
@@ -2941,6 +2972,7 @@
   const MODES = {
     classic: { name: 'Classic', hint: 'Keep him from reaching the top. Score points the Tetris way.' },
     escape: { name: 'Escape', hint: 'It is rising from below! Build him a way up and get him out the top before it catches him.' },
+    swarm: { name: 'Swarm', hint: 'A new climber pops up every 15 seconds. Pieces hover while you aim, then slam down fast. Keep every one of them in!' },
     daily: { name: 'Daily', hint: 'Today’s escape: the same world and the same pieces for everyone. New climb every day.' },
   };
   const CLIMBERS = [
@@ -2971,7 +3003,7 @@
       const d = dayKey();
       return { mode: 'daily', world: WORLD_IDS[hashStr('world' + d) % WORLD_IDS.length], hazard: true, seed: hashStr('daily' + d), day: d };
     }
-    return { mode: PREF.mode, world: PREF.world, hazard: PREF.mode === 'escape' };
+    return { mode: PREF.mode, world: PREF.world, hazard: PREF.mode === 'escape', swarm: PREF.mode === 'swarm' };
   }
   const wld = () => WORLDS[(S.run && S.run.world) || 'garden'];
   const specialFor = () => { const w = wld(); return w.special && rng() < w.rate ? w.special : 0; };
@@ -3017,8 +3049,14 @@
   }
 
   // ----- wind -----
-  function windTick(dt) {
+  function windTick(dt, lead = true) {
     const Wd = S.wind, C = S.climber;
+    if (!lead) {
+      if (!Wd.on) return;
+      if (C.state === 'air' && !C.tumble) C.vx += Wd.dir * 170 * dt;
+      else if (C.state === 'ground' && !C.alert) { moveX(Wd.dir * 15 * dt); C.windT = 0.3; if (!supportUnder(C.x, C.y)) toAir(); }
+      return;
+    }
     if (!Wd.on) {
       Wd.next -= dt;
       if (Wd.next <= 0) { Wd.on = true; Wd.t = 2.6; Wd.dir = rng() < 0.5 ? -1 : 1; Wd.nudge = 0.25; sfx('whoosh'); if (C.sayT <= 0) say(pick(['Hold on to your hat!', 'Windy!', 'Whoa, gust!']), 1.3); }
@@ -3035,15 +3073,48 @@
     if (Wd.t <= 0) { Wd.on = false; Wd.next = 6 + rng() * 5; }
   }
 
+  // ----- Swarm: aim-then-slam pieces and a new climber every 15 seconds -----
+  const SWARM_EVERY = 15, SWARM_MAX = 12;
+  const swarm = () => !!(S.run && S.run.swarm);
+  // how long a piece hovers for aiming before it slams down on its own
+  const aimTime = () => (swarm() ? Math.max(1.1, 2.6 - 0.15 * (S.level - 1)) : 0);
+  const SWARM_SAY = ['Hi!', 'Room for one more?', 'Hey, wait for me!', 'Did somebody say climb?', 'Ta-da!', 'Coming through!'];
+  function addClimber() {
+    if (climbers().length >= SWARM_MAX) return;
+    // pop up on top of the stack, away from the falling piece
+    const spots = [];
+    for (let c = 0; c < COLS; c++) {
+      let r = 0; while (r < ROWS && !solidB(r, c)) r++;
+      if (r < 3) continue;
+      if (S.cur && c >= S.cur.x - 1 && c <= S.cur.x + S.cur.m.length) continue;
+      if (boxFree(colX(c), r * CELL)) spots.push([c, r]);
+    }
+    if (!spots.length) return;
+    const [c, r] = spots[Math.floor(Math.random() * spots.length)];
+    const ids = CLIMBERS.map(k => k.id).filter(id => id !== 'stick');
+    const C = Object.assign(freshClimber(), { x: colX(c), y: r * CELL, state: 'ground', arriveT: 0.7, f: Math.random() < 0.5 ? -1 : 1,
+                                              outfit: ids[(S.climbers.length - 1) % ids.length], think: 0.5 });
+    S.climbers.push(C);
+    addParts(C.x, C.y - 20, T.accent, 8, 90);
+    sfx('zap');
+    const lead = S.climber; S.climber = C; say(pick(SWARM_SAY), 1.6); S.climber = lead;
+  }
+  function swarmTick(dt) {
+    S.swarmT -= dt;
+    if (S.swarmT <= 0) { S.swarmT = SWARM_EVERY; addClimber(); }
+  }
+
   // ----- the rising lava / water -----
   const HAZ_SAY = { lava: ['Hot hot HOT!', 'The floor is lava! Literally!', 'Build faster!', 'My shoes are melting!'],
                     water: ['I can’t swim!', 'Water’s rising!', 'Glub—', 'Up! Up! Up!'] };
   const DEATH_SAY = { lava: ['YEOUCH!', 'HOT HOT HOT—'], water: ['Glub glub…', 'Should’ve learned to swim…'], swoon: ['Oh no…', 'My tower…'] };
-  function hazTick(dt) {
+  function hazTick(dt, lead = true) {
     const h = S.haz, C = S.climber;
-    if (h.delay > 0) h.delay -= dt;
-    else h.y = Math.max(-60, h.y - Math.min(6, 1.4 + S.time * 0.012) * dt);   // slow at first, then it speeds up
-    h.phase = (h.phase || 0) + dt;
+    if (lead) {
+      if (h.delay > 0) h.delay -= dt;
+      else h.y = Math.max(-60, h.y - Math.min(6, 1.4 + S.time * 0.012) * dt);   // slow at first, then it speeds up
+      h.phase = (h.phase || 0) + dt;
+    }
     if (!['dead', 'win'].includes(C.state) && C.y > h.y + 8) die(h.kind);
     else if (C.y > h.y - 2 * CELL && C.sayT <= -1 && Math.random() < dt * 0.6) say(pick(HAZ_SAY[h.kind]), 1.4);
   }
@@ -3131,7 +3202,7 @@
   }
 
   // ----- per-frame world rules and personality, called in play after updateClimber -----
-  function worldTick(dt) {
+  function worldTick(dt, lead = true) {
     const C = S.climber, w = wld();
     if (w.special === 'crumble') {
       for (const [r, c] of feetCells()) {
@@ -3142,10 +3213,10 @@
         }
       }
     }
-    if (w.wind) windTick(dt);
-    if (S.haz) hazTick(dt);
+    if (w.wind) windTick(dt, lead);
+    if (S.haz) hazTick(dt, lead);
     if (C.state === 'dead') { deadTick(dt); return; }
-    for (const k in S.jelly) { S.jelly[k] -= dt; if (S.jelly[k] <= 0) delete S.jelly[k]; }
+    if (lead) for (const k in S.jelly) { S.jelly[k] -= dt; if (S.jelly[k] <= 0) delete S.jelly[k]; }
     if (C.bounceT > 0) C.bounceT -= dt;
     if (C.windT > 0) C.windT -= dt;
     // slipping on ice while walking
@@ -3180,7 +3251,7 @@
     return fresh;
   }
   function drawOutfit(P, f) {
-    const id = PREF.climber;
+    const id = S.climber.outfit || PREF.climber;
     if (id === 'stick') return;
     const [hx, hy] = P.head, nx = P.neck[0], ny = P.neck[1];
     // head axis: from neck to head, so hats tilt with him
@@ -3401,7 +3472,7 @@
   async function showScores(mode) {
     showPanel('scores');
     const seg = $('scoreSeg'); seg.replaceChildren();
-    for (const m of ['classic', 'escape', 'daily']) seg.append(chip(m === 'daily' ? 'Today’s daily' : MODES[m].name, m === mode, () => showScores(m)));
+    for (const m of ['classic', 'escape', 'swarm', 'daily']) seg.append(chip(m === 'daily' ? 'Today’s daily' : MODES[m].name, m === mode, () => showScores(m)));
     const fill = (ol, rows, empty) => {
       ol.replaceChildren();
       if (!rows.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = empty; ol.append(li); return; }
@@ -3434,6 +3505,8 @@
     rng = S.run.seed != null ? mulberry(S.run.seed) : Math.random;
     S.mode = 'play';
     S.climber.state = 'ground';
+    S.climbers = [S.climber];
+    S.swarmT = SWARM_EVERY;
     if (S.run.hazard) S.haz = { kind: wld().hazard, y: BH + 20, delay: 10 };
     if (wld().wind) S.wind = { on: false, next: 4 + rng() * 3, t: 0, dir: 1, nudge: 0 };
     STATS.games++;
@@ -3458,13 +3531,16 @@
     if (S.mode === 'over') return;
     S.mode = 'over'; S.result = kind;
     const C = S.climber, run = S.run || runRules(), esc = run.hazard;
-    if (kind === 'topout' && C.state !== 'win' && C.state !== 'dead') {
-      Object.assign(C, { state: 'dead', deathKind: 'swoon', deathAt: C.t, anchor: null, alert: null, pp: null, rec: null, react: null, tumble: false, rot: 0 });
+    if (kind === 'topout') {
+      for (const K of climbers()) if (K.state !== 'win' && K.state !== 'dead') {
+        Object.assign(K, { state: 'dead', deathKind: 'swoon', deathAt: K.t, anchor: null, alert: null, pp: null, rec: null, react: null, tumble: false, rot: 0 });
+      }
       grunt('aww');
     }
+    const crowd = climbers().length;
     const escaped = kind === 'win';
     const bonus = esc && escaped ? 1000 + Math.max(0, 4000 - Math.round(S.time) * 20) : 0;
-    const final = S.score + (esc ? C.peak * 10 : 0) + bonus;
+    const final = S.score + (esc ? C.peak * 10 : 0) + bonus + (run.swarm ? Math.floor(S.time) * 10 : 0);
     S.final = final;
     if (esc && escaped) STATS[wld().hazard === 'water' ? 'waterEscapes' : 'lavaEscapes']++;
     if (run.mode === 'classic') STATS.classicBest = Math.max(STATS.classicBest, final);
@@ -3478,7 +3554,10 @@
     const rankTxt = rank === 1 ? ' New best!' : rank && rank <= 5 ? ` That’s #${rank} on your board.` : '';
     const pts = final.toLocaleString();
     let title, text;
-    if (!esc) {
+    if (run.swarm) {
+      if (escaped) { title = 'One got out! You lose.'; text = `You held off the swarm for ${when}, with ${crowd} climber${crowd > 1 ? 's' : ''} in the well. Score: ${pts}.${rankTxt}`; }
+      else { sfx('over'); title = 'Your stack hit the ceiling.'; text = `You held off ${crowd} climber${crowd > 1 ? 's' : ''} for ${when}. Score: ${pts}.${rankTxt}`; }
+    } else if (!esc) {
       if (escaped) { title = 'You lose.'; text = `He made it to the top in ${when} and he is dancing about it. Score: ${pts}.${rankTxt}`; }
       else {
         sfx('over'); title = 'Your stack hit the ceiling.';
@@ -3520,7 +3599,7 @@
     switch (act) {
       case 'left': move(-1); held.left = { t: 0, r: 0 }; delete held.right; break;
       case 'right': move(1); held.right = { t: 0, r: 0 }; delete held.left; break;
-      case 'soft': softStep(); held.soft = { t: 0, r: 0 }; break;
+      case 'soft': if (swarm()) { hardDrop(); break; } softStep(); held.soft = { t: 0, r: 0 }; break;
       case 'rotate': rotate(1); break;
       case 'ccw': rotate(-1); break;
       case 'hard': hardDrop(); break;
@@ -3738,7 +3817,8 @@
     ctx.lineTo(fx, TOP - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = T.muted; ctx.font = `13px ${T.hand}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const run = S.run;
-    ctx.fillText(!run ? 'the top ↑ (he wants it)' : run.mode === 'classic' ? `the top ↑ keep him from it · ${wld().name}`
+    ctx.fillText(!run ? 'the top ↑ (he wants it)' : run.swarm ? `swarm · ${climbers().length} climber${climbers().length > 1 ? 's' : ''} · next in ${Math.ceil(S.swarmT)}s · ${wld().name}`
+      : run.mode === 'classic' ? `the top ↑ keep him from it · ${wld().name}`
       : `${run.mode === 'daily' ? 'daily · ' : ''}the way out ↑ help him up! · ${wld().name}`, 6, TOP - 16);
   }
 
@@ -3759,8 +3839,8 @@
       ctx.fillStyle = S.haz.kind === 'lava' ? '#e8481a' : '#2d8fd0';
       ctx.fillRect(BW + 2, y, RULER - 2, H - y);
     }
-    if (S.mode !== 'intro') {
-      const y = TOP + Math.max(0, Math.min(BH, S.climber.y));
+    if (S.mode !== 'intro') for (const K of climbers()) {
+      const y = TOP + Math.max(0, Math.min(BH, K.y));
       ctx.fillStyle = T.accent;
       ctx.beginPath(); ctx.moveTo(BW + 3, y); ctx.lineTo(BW + 11, y - 5); ctx.lineTo(BW + 11, y + 5); ctx.closePath(); ctx.fill();
     }
@@ -3789,6 +3869,14 @@
       for (let r = 0; r < m.length; r++) for (let c = 0; c < m.length; c++)
         if (m[r][c] && gy + r >= 0) ctx.strokeRect((x + c) * CELL + 3.5, (gy + r) * CELL + 3.5, CELL - 7, CELL - 7);
       ctx.setLineDash([]);
+      if (swarm() && !S.slam && S.aimMax) {
+        // aim countdown: a bar over the piece that runs out, then it slams down
+        let c0 = 9, c1 = 0, r0 = 9;
+        m.forEach((row, r) => row.forEach((v, c) => { if (v) { c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); } }));
+        const k = Math.max(0, S.aimT / S.aimMax), bx = (x + c0) * CELL + 2, by = Math.max(2, (S.cur.y + r0) * CELL - 8), bw = (c1 - c0 + 1) * CELL - 4;
+        ctx.fillStyle = T.grid; ctx.fillRect(bx, by, bw, 4);
+        ctx.fillStyle = k < 0.35 ? T.accent : T.ink; ctx.fillRect(bx, by, bw * k, 4);
+      }
       if (S.slam) {
         // speed streaks behind a slamming piece
         ctx.globalAlpha = 0.18; ctx.fillStyle = T.p[S.cur.t];
@@ -4157,7 +4245,7 @@
   let last = {};
   function syncUI() {
     const vals = { score: S.score.toLocaleString(), lines: S.lines, level: S.level, best: Math.max(best, S.score).toLocaleString(),
-                   alt: altitude() + ' m', peak: S.climber.peak + ' m' };
+                   alt: altitude() + ' m', peak: Math.max(...climbers().map(K => K.peak)) + ' m' };
     for (const k in vals) if (last[k] !== vals[k]) { ui[k].textContent = vals[k]; last[k] = vals[k]; }
   }
 
@@ -4172,7 +4260,8 @@
     ctx.beginPath(); ctx.rect(-20, -TOP, BW + 40, H + 20); ctx.clip();
     drawBoard();
     drawPuffs(dt);
-    const head = drawClimber(clock, dt);
+    const heads = [];
+    eachClimber(K => heads.push([K, drawClimber(clock, dt)]), true);
     drawSmoke(dt);
     drawHazard(clock);
     drawWind(clock);
@@ -4184,7 +4273,9 @@
     ctx.globalAlpha = 1;
     if (S.flash > 0) { ctx.globalAlpha = S.flash * 3; ctx.fillStyle = T.board; ctx.fillRect(0, 0, BW, BH); ctx.globalAlpha = 1; }
     ctx.restore();
-    drawBubble(head);
+    const lead = S.climber;
+    for (const [K, head] of heads) { S.climber = K; drawBubble(head); }
+    S.climber = lead;
     ctx.restore();
   }
 
@@ -4197,24 +4288,31 @@
       updateHeld(dt);
       const C = S.climber;
       if (S.slam && S.cur) updateSlam(dt);
-      else if (C.state !== 'win' && S.cur) {
+      else if (swarm() && S.cur) {
+        // no slow falling in Swarm: the piece waits while you aim, then shoots down
+        if (climbers().every(K => K.state !== 'win')) { S.aimT -= dt; if (S.aimT <= 0) hardDrop(); }
+      } else if (C.state !== 'win' && S.cur) {
         const interval = dropInterval();
         S.dropT += dt;
         if (S.dropT >= interval) { S.dropT = 0; fallStep(); }
         if (S.cur && grounded()) { S.lockT += dt; if (S.lockT >= 0.5) lock(false, 0); }
         else S.lockT = 0;
       }
-      // the mood he shows when he has nothing better to do
-      C.moodT -= dt;
-      if (C.moodT <= 0) { C.moodT = 2.5 + Math.random() * 3; C.mood = pickMood(C); }
-      if (S.mode === 'play') {
-        try { updateClimber(dt); if (S.mode === 'play') worldTick(dt); }
+      if (swarm()) swarmTick(dt);
+      eachClimber((K, i) => {
+        // the mood he shows when he has nothing better to do
+        K.moodT -= dt;
+        if (K.moodT <= 0) { K.moodT = 2.5 + Math.random() * 3; K.mood = pickMood(K); }
+        if (S.mode !== 'play') return;
+        try { updateClimber(dt); if (S.mode === 'play') worldTick(dt, i === 0); }
         catch (err) { console.error(err); rescueClimber(); }
-      }
+      }, true);
     } else {
-      S.climber.t += dt;
-      if (S.climber.state === 'win') S.climber.winT += dt;
-      if (S.climber.sayT > 0 && S.mode !== 'intro') S.climber.sayT -= dt;
+      for (const K of climbers()) {
+        K.t += dt;
+        if (K.state === 'win') K.winT += dt;
+        if (K.sayT > 0 && S.mode !== 'intro') K.sayT -= dt;
+      }
     }
     S.shake *= Math.exp(-dt * 9);
     S.thump = Math.max(0, S.thump - dt * 7);
@@ -4234,6 +4332,7 @@
     S = newState();
     if (data && data.board && data.climber && 'vx' in data.climber && data.run && data.fx) {
       S = Object.assign(newState(), data);
+      if (S.climbers && S.climbers.length) S.climber = S.climbers[0];
       if (!S.ids) S.ids = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
       if (!S.crk) S.crk = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
       if (S.mode === 'play') S.mode = 'paused';
