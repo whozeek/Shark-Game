@@ -2280,7 +2280,7 @@ function wdFarGround(quad,pos,col){
   const lay=worldLayout();if(!lay.wd||!lay.far.length)return;
   const W=wdInit(),polys=[];
   for(const s of W.F.seas)polys.push(s.poly);for(const s of W.F.lakes)polys.push(s.poly);for(const s of W.F.rivers)polys.push(s.poly);
-  const C=lin('#1d5b73');
+  const C=lin('#2b7ea3');
   for(const f of lay.far){
     const r=wdLoc(lay,f.ax,f.ay,f.w,f.h),P=groundPal(LEVELS[f.idx]);
     quad(r.x,r.y,r.x+r.w,r.y+r.h,-.42,P.lot||P.base);
@@ -6425,6 +6425,8 @@ function wxPatch(m,ground){
         'float pn=wxn(wxp*.07)*.62+wxn(wxp*.19+13.)*.38;float pud=smoothstep(.5,.64,pn)*rd;float wr=uWet*rd;'+
         'float rg=0.;for(int li=0;li<2;li++){vec2 q=wxp*(li==0?1.:1.7)+float(li)*31.;vec2 ci=floor(q),cf=fract(q)-.5;float h1=wxh(ci),ph=fract(uTime*.55+h1*3.7);'+
         'vec2 ofs=(vec2(wxh(ci+3.1),wxh(ci+8.7))-.5)*.5;float dd=length(cf-ofs);rg+=smoothstep(.09,.0,abs(dd-ph*.4))*(1.-ph)*step(.55,h1);}'+
+        // close-up micro detail: fine world-space noise on grass and pavement (fades out with distance, so it never shimmers), weaker on asphalt
+        '{float dk=1.-smoothstep(260.,760.,length(vViewPosition));if(dk>.001){vec2 dq=vWp.xz;float dn=wxn(dq*.45)*.5+wxn(dq*1.6+5.)*.3+wxn(dq*5.3)*.2;diffuseColor.rgb*=1.+(dn-.5)*.3*dk*(1.-rd*.75);}}'+
         'diffuseColor.rgb*=1.-wr*(.34+.2*pud);'+
         'diffuseColor.rgb+=vec3(.55,.6,.66)*rg*uRain*rd*(.3+.7*pud);'+
         'roughnessFactor=mix(roughnessFactor,mix(.5,.05,pud),wr);roughnessFactor=mix(roughnessFactor,.2,clamp(rg*uRain*rd,0.,1.)*.6);'+
@@ -7373,6 +7375,17 @@ const wsm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*
 const wnz=(x,z)=>{const v=Math.sin(x*.0021+1.3)*Math.cos(z*.0017+.4)+.55*Math.sin((x+z)*.0042+2)+.28*Math.sin(x*.0113)*Math.cos(z*.0097)+.14*Math.sin(x*.027+z*.023);return(v/1.97+1)/2};
 function wmodes(){const g=PROF.gfx;return{sav:g==='saver',lite:g==='light'||(T.fps&&T.fps.lvl>=2)}}
 
+/* far ground and terrain: world-space value noise breaks up flat vertex colours (soft large patches plus fine grain), so distant land is never one flat slab. Skipped in Battery saver. */
+function wNoise(m,k){
+  m.customProgramCacheKey=()=>'wn'+(PROF.gfx==='saver'?0:1);
+  m.onBeforeCompile=function(sh){
+    if(PROF.gfx==='saver')return;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>',WX_VP);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;'+WX_FN)
+      .replace('#include <color_fragment>','#include <color_fragment>\n{float wq=wxn(vWp.xz*.0035)*.55+wxn(vWp.xz*.011+4.)*.3+wxn(vWp.xz*.09)*.15;diffuseColor.rgb*=1.+('+k.toFixed(3)+')*(wq-.5)*2.;}');
+  };
+  return m;
+}
 /* ---------- materials, textures and the shared mesh set (created once per session) ---------- */
 function wMats(){
   if(T.wM)return T.wM;
@@ -7409,6 +7422,7 @@ function wMats(){
     road:new THREE.MeshBasicMaterial({map:roadTex,side:THREE.DoubleSide}),road2:new THREE.MeshBasicMaterial({map:roadTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),
     tree:std({roughness:.95}),car:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.5,envMap:T.env,envMapIntensity:.8}),
     water:(()=>{const wm=new THREE.MeshStandardMaterial({color:lin('#1b5b73').clone(),roughness:.05,metalness:.15,envMap:T.env,envMapIntensity:1.2,bumpMap:T.waterTex,bumpScale:.7});waterFx(wm);return wm})()};
+    wNoise(M2.terr,.1);wNoise(M2.ground,.09);
     T.envMats.push(M2.water);
   return T.wM=M2;
 }
@@ -7447,7 +7461,7 @@ function farTown(idx){
   const gq=(x0,z0,x1,z1,y,col)=>c.gq.push(x0,z0,x1,z1,y,col);
   gq(0,0,w,h,-.42,FFg?P.lot:P.base);
   if(FFg){for(const q of FFg.parks)c.pl.push([q.p,P.park,-.37]);for(const q of FFg.zones)if(q.t==='.')c.pl.push([q.p,mixHex(P.park,'#1b3a18',.3),-.375]);
-    for(const q of FFg.water)c.pl.push([q.p,rainy?'#1a4a5e':'#1d5b73',-.36]);
+    for(const q of FFg.water)c.pl.push([q.p,rainy?'#235a73':'#2b7ea3',-.36]);
     for(const e of FFg.edges){const A=FFg.nodes[e.a],B=FFg.nodes[e.b];c.rd.push([A.x,A.y,B.x,B.y,FF_CLS[e.cls].w])}}
   const rf=snowy?['#f1f5f9','#e4ebf1']:St.r;
   for(let r=0;r<rows;r++)for(let cc=0;cc<cols;cc++){
@@ -7474,7 +7488,7 @@ function farTown(idx){
       if(t==='C')c.lm.push([bx+50,by+52,62,46,12,'#c0392b']);
       const nt=t==='P'?7:4;for(let k=0;k<nt;k++)c.trees.push([bx+14+R()*72,by+14+R()*72,.7+R()*.5,R()<.5?0:1,1]);
     }else if(t==='W'||t==='X'){
-      const col=t==='W'?(rainy?'#1a4a5e':'#1d5b73'):mixHex(P.park,'#1b3a18',.3);
+      const col=t==='W'?(rainy?'#235a73':'#2b7ea3'):mixHex(P.park,'#1b3a18',.3);
       gq(bx,by,bx+S,by+S,-.38,col);
       if(edgeM){const Lb=cc===0,Rb=cc===cols-1,Tb=r===0,Bb=r===rows-1;
         if(Lb)gq(0,by,bx,by+S,-.38,col);if(Rb)gq(bx+S,by,w,by+S,-.38,col);if(Tb)gq(bx,0,bx+S,by,-.38,col);if(Bb)gq(bx,by+S,bx+S,h,-.38,col);
@@ -7736,7 +7750,7 @@ function wStageColors(ctx){
   for(let k=0;k<N;k++){
     wColorFor(TR,k,sg,apc,gen,rock,snow,sand,hill,tmp);
     // shallow water edge and beach
-    if(TR.WATER[k]>0)tmp.lerp(lin('#d9c998'),wsm(.4,0,TR.WATER[k])*0+(TR.WATER[k]<14?.9:.2));
+    if(TR.WATER[k]>0)tmp.lerp(lin('#d9c998'),.92-.72*wsm(0,60,TR.WATER[k]));
     col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b;
   }
   ctx.TR.col=col;T.wSeason=G.season;
@@ -7757,7 +7771,7 @@ function worldColors(){ // season changed: recolour the terrain in place
   const geo=T.wTerr&&T.wTerr.geometry,TR=WJ.ctx&&WJ.ctx.TR;if(!geo||!TR||!TR.col)return;
   const sg=SEASON_GROUND[G.season]||SEASON_GROUND.summer,N=TR.nx*TR.nz;
   const gen=lin(sg[1]).clone(),rock=lin('#8d9186').clone(),snow=lin('#f4f7fa').clone(),sand=lin('#dcc590').clone(),hill=lin(G.season==='winter'?'#e9eff3':'#a8c47a').clone(),tmp=new THREE.Color(),apc=worldApron(G.season),col=TR.col;
-  for(let k=0;k<N;k++){wColorFor(TR,k,sg,apc,gen,rock,snow,sand,hill,tmp);if(TR.WATER[k]>0)tmp.lerp(lin('#d9c998'),(TR.WATER[k]<14?.9:.2));col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b}
+  for(let k=0;k<N;k++){wColorFor(TR,k,sg,apc,gen,rock,snow,sand,hill,tmp);if(TR.WATER[k]>0)tmp.lerp(lin('#d9c998'),.92-.72*wsm(0,60,TR.WATER[k]));col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b}
   geo.attributes.color.needsUpdate=true;T.wSeason=G.season;wGroundTint();
   if(T.far)T.far.material.color.copy(gen);
   if(WJ.ctx.trees)wTreeColors(WJ.ctx);
@@ -7790,10 +7804,23 @@ function wGroundTint(){const g=wMats().ground,sg=SEASON_GROUND[G.season]||SEASON
 function wStageGround(ctx){
   wTiers(ctx);
   const R=ctx.R,pos=[],col=[],tmpC=new THREE.Color(),ao=new THREE.Color();
-  const quad=(x0,z0,x1,z1,y,c)=>{const C=typeof c==='string'?lin(c):c;for(const[x,z]of[[x0,z0],[x0,z1],[x1,z0],[x1,z0],[x0,z1],[x1,z1]]){pos.push(x,y,z);col.push(C.r,C.g,C.b)}};
+  let dsat=0;   // locked districts are a little desaturated and hazy, so they read as distant and not yet built
+  const quad=(x0,z0,x1,z1,y,c)=>{let C=typeof c==='string'?lin(c):c;if(dsat){const l=C.r*.3+C.g*.59+C.b*.11;C=tmpC.setRGB(C.r+(l-C.r)*dsat,C.g+(l-C.g)*dsat,C.b+(l-C.b)*dsat)}for(const[x,z]of[[x0,z0],[x0,z1],[x1,z0],[x1,z0],[x0,z1],[x1,z1]]){pos.push(x,y,z);col.push(C.r,C.g,C.b)}};
+  const sav=PROF.gfx==='saver',apc=worldApron(G.season);
+  // soft fringe: a ground fades into the surrounding land on every side that has no neighbouring district
+  const wl=worldLayout(),OR=Object.values(R).concat(wl.wd?wdFarRects(wl):[]);
+  const fringe=(j,r,ct,ap)=>{const FW=130;let free=[1,1,1,1];   // W E N S
+    for(const o of OR){if(o===r)continue;
+      if(o.y<r.y+r.h-2&&o.y+o.h>r.y+2){if(Math.abs(o.x+o.w-r.x)<95)free[0]=0;if(Math.abs(o.x-(r.x+r.w))<95)free[1]=0}
+      if(o.x<r.x+r.w-2&&o.x+o.w>r.x+2){if(Math.abs(o.y+o.h-r.y)<95)free[2]=0;if(Math.abs(o.y-(r.y+r.h))<95)free[3]=0}}
+    const fr=(xa,za,xb,zb,sd)=>{const q=[[xa,za],[xa,zb],[xb,za],[xb,za],[xa,zb],[xb,zb]];
+      for(const[x,z]of q){const t=sd===0?(r.x-x)/FW:sd===1?(x-r.x-r.w)/FW:sd===2?(r.y-z)/FW:(z-r.y-r.h)/FW,u=Math.max(0,Math.min(1,t));
+        const C=tmpC.setRGB(ct.r+(ap.r-ct.r)*u,ct.g+(ap.g-ct.g)*u,ct.b+(ap.b-ct.b)*u);if(dsat){const l=C.r*.3+C.g*.59+C.b*.11;C.setRGB(C.r+(l-C.r)*dsat,C.g+(l-C.g)*dsat,C.b+(l-C.b)*dsat)}
+        pos.push(x,-.415,z);col.push(C.r,C.g,C.b)}};
+    if(free[0])fr(r.x-FW,r.y,r.x,r.y+r.h,0);if(free[1])fr(r.x+r.w,r.y,r.x+r.w+FW,r.y+r.h,1);if(free[2])fr(r.x,r.y-FW,r.x+r.w,r.y,2);if(free[3])fr(r.x,r.y+r.h,r.x+r.w,r.y+r.h+FW,3)};
   for(const k in R){
     const j=+k;if(j===G.levelIdx)continue;
-    const c=farTown(j),r=R[j],gq=c.gq,n=gq.length;
+    const c=farTown(j),r=R[j],gq=c.gq,n=gq.length;dsat=ctx.reached[j]?0:.3;
     for(let i=0;i<n;i+=6)quad(r.x+gq[i],r.y+gq[i+1],r.x+gq[i+2],r.y+gq[i+3],gq[i+4],gq[i+5]);
     if(c.pl&&c.pl.length){ // free-form district: park, wood and water polygons, then the roads as oriented strips
       for(const[poly,colr,yy]of c.pl){const C=lin(colr),pts=poly.map(q=>new THREE.Vector2(q[0],q[1])),tri=THREE.ShapeUtils.triangulateShape(pts,[]);
@@ -7801,10 +7828,12 @@ function wStageGround(ctx){
       const strip=(a0,b0,a1,b1,w,yy,C)=>{const dx=a1-a0,dz=b1-b0,l=Math.hypot(dx,dz);if(l<.01)return;const nx=-dz/l*w/2,nz=dx/l*w/2,ex=dx/l*w*.3,ez=dz/l*w*.3,X=r.x,Z=r.y,
         A=[X+a0-ex+nx,Z+b0-ez+nz],B=[X+a0-ex-nx,Z+b0-ez-nz],Cc=[X+a1+ex-nx,Z+b1+ez-nz],D=[X+a1+ex+nx,Z+b1+ez+nz];
         for(const q of[A,B,Cc,A,Cc,D]){pos.push(q[0],yy,q[1]);col.push(C.r,C.g,C.b)}};
-      const cp=lin(c.P.pave),ca=lin(c.P.asph);
+      const cp=lin(mixHex(c.P.pave,'#ffffff',.12)),ca=lin(mixHex(c.P.asph,'#7d858e',.3)),cl=lin('#d9d5c4');
       for(const e of c.rd)strip(e[0],e[1],e[2],e[3],e[4]+7,-.34,cp);
       for(const e of c.rd)strip(e[0],e[1],e[2],e[3],e[4]-1,-.3,ca);
+      if(!sav)for(const e of c.rd)if(e[4]>=25)strip(e[0],e[1],e[2],e[3],.9,-.29,cl);   // faint centre line on the main roads
     }
+    if(!sav)fringe(j,r,lin(c.P.lot),apc[j]);
     // soft dark footprints under the buildings (cheap ambient occlusion: the neighbours cast no shadows)
     ao.copy(lin(c.P.lot)).multiplyScalar(.6);const AOY=-.26,tier=ctx.tier[j];
     const rc=ctx.reached[j];
@@ -7813,10 +7842,14 @@ function wStageGround(ctx){
     ao.copy(lin(c.P.plaza)).multiplyScalar(.62);
     for(const b of c.towers)if(wKeep(rc,b[6],.75))quad(r.x+b[0]-b[2]/2-3,r.y+b[1]-b[3]/2-2,r.x+b[0]+b[2]/2+5,r.y+b[1]+b[3]/2+5,AOY,ao);
   }
-  wdFarGround(quad,pos,col);
+  dsat=0;if(!sav&&R[G.levelIdx]){const sgp=SEASON_GROUND[G.season]||SEASON_GROUND.summer;fringe(G.levelIdx,R[G.levelIdx],lin(groundPal(G.L).base).clone().multiply(lin(sgp[0])).multiplyScalar(.6),apc[G.levelIdx])}
+  dsat=.3;wdFarGround(quad,pos,col);dsat=0;
   // roundabout islands of the interchanges
   for(const[x,z,rr]of ctx.plan.rings){const C=lin('#4f9a45'),n=12,y=.1;for(let k=0;k<n;k++){const a0=k/n*6.2832,a1=(k+1)/n*6.2832,q=rr-9;
     pos.push(x,y,z,x+Math.cos(a0)*q,y,z+Math.sin(a0)*q,x+Math.cos(a1)*q,y,z+Math.sin(a1)*q);for(let m=0;m<3;m++)col.push(C.r,C.g,C.b)}}
+  // every triangle must face up: the material is double-sided with fixed up normals, so a triangle wound the other way is lit from below (that made far roads and water look black)
+  for(let i=0;i+8<pos.length;i+=9){const ax=pos[i],az=pos[i+2],bx=pos[i+3]-ax,bz=pos[i+5]-az,cx=pos[i+6]-ax,cz=pos[i+8]-az;
+    if(bz*cx-bx*cz<0){for(let k=0;k<3;k++){const t=pos[i+3+k];pos[i+3+k]=pos[i+6+k];pos[i+6+k]=t;const u=col[i+3+k];col[i+3+k]=col[i+6+k];col[i+6+k]=u}}}
   wDisposeMesh('wGround');
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   const nrm=new Float32Array(pos.length);for(let i=1;i<nrm.length;i+=3)nrm[i]=1;geo.setAttribute('normal',new THREE.BufferAttribute(nrm,3));
@@ -8857,6 +8890,10 @@ function carBuild(city,gEd,hEd,nh,nc){
   T.carBody.setColorAt(0,lin('#fff'));T.carBody.castShadow=T.carCab.castShadow=true;T.carBody.frustumCulled=T.carCab.frustumCulled=false;
   paints.forEach((c,i)=>T.carBody.setColorAt(i,lin(c)));
   T.carBody.count=T.carCab.count=tot;T.dyn.add(T.carBody);T.dyn.add(T.carCab);
+  /* soft contact shadows under the detailed (close-up) cars: the detailed meshes cast no shadow-map shadows, so without this they float; one instanced draw call */
+  if(!sav){if(!T.shGeo){T.shGeo=new THREE.PlaneGeometry(1,1);T.shGeo.rotateX(-Math.PI/2);
+      T.shMat=new THREE.MeshBasicMaterial({map:spriteTex('csh',64,64,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(0,0,0,.85)');gr.addColorStop(.55,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}),transparent:true,depthWrite:false,opacity:.55,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})}
+    T.carSh=new THREE.InstancedMesh(T.shGeo,T.shMat,tot);T.carSh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);T.carSh.frustumCulled=false;T.carSh.renderOrder=1;T.carSh.visible=false;T.carSh.count=tot;T.dyn.add(T.carSh)}
   const G2=carGeos();T.carK={};
   T.cars.forEach((c,i)=>{c.pi=i});
   for(const ty of CAR_KINDS){
@@ -8873,19 +8910,22 @@ function carBuild(city,gEd,hEd,nh,nc){
 function carPlace(o,K,x,y,h,sc,m4,q,ps,sv,yAx){
   q.setFromAxisAngle(yAx,-h);ps.set(x,0,y);sv.set(sc,sc,sc);m4.compose(ps,q,sv);K.m.setMatrixAt(o.ix,m4);
 }
+const CAR_SH={sedan:[13.5,6.6],taxi:[13.5,6.6],van:[14.5,6.8],truck:[17.5,7],coach:[21,7.2]};
+function carShPut(i,x,y,h,ty,sc,m4,q,ps,sv,yAx){if(!T.carSh)return;const d=CAR_SH[ty]||CAR_SH.sedan;q.setFromAxisAngle(yAx,-h);ps.set(x,.8,y);sv.set(d[0]*sc,1,d[1]*sc);m4.compose(ps,q,sv);T.carSh.setMatrixAt(i,m4)}
 function carNearNow(){return PROF.gfx!=='saver'&&(!!ui.ride||cam.zoom>1)}
 function updCars(dt){
   const C=G.city;if(!C||!T.cars.length||!T.carK)return;
   VT.init();
   const m4=VT.m4,q=VT.q,ps=VT.ps,sv=VT.sc2,yAx=VT.yAx,e=VT.eu,calm=!!ui.rm,sav=PROF.gfx==='saver';
   const near=carNearNow(),kd=calm?1:1-Math.exp(-dt*9),kh=calm?1:1-Math.exp(-dt*7);
-  if(T.carNear!==near){T.carNear=near;T.parkedDone=false;for(const k in T.carK)T.carK[k].m.visible=near;T.carBody.visible=T.carCab.visible=!near}
+  if(T.carNear!==near){T.carNear=near;T.parkedDone=false;for(const k in T.carK)T.carK[k].m.visible=near;T.carBody.visible=T.carCab.visible=!near;if(T.carSh)T.carSh.visible=near}
   const hideSlot=(c,i)=>{ps.set(-1e5,-10,-1e5);sv.set(.001,.001,.001);q.identity();m4.compose(ps,q,sv);
+    if(T.carSh)T.carSh.setMatrixAt(i,m4);
     if(near&&c.ix>=0&&T.carK[c.ty]){T.carK[c.ty].m.setMatrixAt(c.ix,m4)}else{T.carBody.setMatrixAt(i,m4);T.carCab.setMatrixAt(i,m4)}};
   T.cars.forEach((c,i)=>{
     if(c.w){/* far world car: box model only */
       wCarStep(c,dt);
-      if(c.h||c.x<-9e4||near){ps.set(-1e5,-10,-1e5);sv.set(.001,.001,.001);q.identity();m4.compose(ps,q,sv);T.carBody.setMatrixAt(i,m4);T.carCab.setMatrixAt(i,m4)}
+      if(c.h||c.x<-9e4||near){ps.set(-1e5,-10,-1e5);sv.set(.001,.001,.001);q.identity();m4.compose(ps,q,sv);T.carBody.setMatrixAt(i,m4);T.carCab.setMatrixAt(i,m4);if(T.carSh)T.carSh.setMatrixAt(i,m4)}
       else{q.setFromAxisAngle(yAx,-c.ang);sv.set(11,3,5);ps.set(c.x,2.3,c.y);m4.compose(ps,q,sv);T.carBody.setMatrixAt(i,m4);
         sv.set(5.6,2.5,4.4);ps.set(c.x-Math.cos(c.ang)*1.2,4.9,c.y-Math.sin(c.ang)*1.2);m4.compose(ps,q,sv);T.carCab.setMatrixAt(i,m4)}
       return}
@@ -8910,7 +8950,7 @@ function updCars(dt){
       if(o){c.a=c.b;c.b=o.to}else{const t=c.a;c.a=c.b;c.b=t}
     }
     const px=c.x+c.ox,py=c.y+c.oy;
-    if(near){const K=T.carK[c.ty],a=K.a,o=c.ix*4;carPlace(c,K,px,py,c.h,c.sc,m4,q,ps,sv,yAx);a[o]=c.odo;a[o+1]=c.brk;a[o+2]=c.rack;a[o+3]=0}
+    if(near){const K=T.carK[c.ty],a=K.a,o=c.ix*4;carPlace(c,K,px,py,c.h,c.sc,m4,q,ps,sv,yAx);a[o]=c.odo;a[o+1]=c.brk;a[o+2]=c.rack;a[o+3]=0;carShPut(i,px,py,c.h,c.ty,c.sc,m4,q,ps,sv,yAx)}
     else{
       q.setFromAxisAngle(yAx,-c.h);sv.set(11,3,5);ps.set(px,2.3,py);m4.compose(ps,q,sv);T.carBody.setMatrixAt(i,m4);
       sv.set(5.6,2.5,4.4);ps.set(px-Math.cos(c.h)*1.2,4.9,py-Math.sin(c.h)*1.2);m4.compose(ps,q,sv);T.carCab.setMatrixAt(i,m4)}
@@ -8918,12 +8958,12 @@ function updCars(dt){
   if(!T.parkedDone){
     T.parkedDone=true;
     T.parked.forEach(p=>{
-      if(near){const K=T.carK[p.ty];carPlace(p,K,p.x,p.y,p.ang,p.sc,m4,q,ps,sv,yAx);K.a[p.ix*4]=0;K.a[p.ix*4+1]=0;K.a[p.ix*4+2]=p.rack;K.a[p.ix*4+3]=0}
+      if(near){const K=T.carK[p.ty];carPlace(p,K,p.x,p.y,p.ang,p.sc,m4,q,ps,sv,yAx);K.a[p.ix*4]=0;K.a[p.ix*4+1]=0;K.a[p.ix*4+2]=p.rack;K.a[p.ix*4+3]=0;carShPut(p.pi,p.x,p.y,p.ang,p.ty,p.sc,m4,q,ps,sv,yAx)}
       else{q.setFromAxisAngle(yAx,-p.ang);sv.set(11,3,5);ps.set(p.x,2.3,p.y);m4.compose(ps,q,sv);T.carBody.setMatrixAt(p.pi,m4);
         sv.set(5.6,2.5,4.4);ps.set(p.x-Math.cos(p.ang)*1.2,4.9,p.y-Math.sin(p.ang)*1.2);m4.compose(ps,q,sv);T.carCab.setMatrixAt(p.pi,m4)}
     });
   }
-  if(near){for(const k in T.carK){const K=T.carK[k];K.m.instanceMatrix.needsUpdate=true;K.C.needsUpdate=true}}
+  if(near){for(const k in T.carK){const K=T.carK[k];K.m.instanceMatrix.needsUpdate=true;K.C.needsUpdate=true}if(T.carSh)T.carSh.instanceMatrix.needsUpdate=true}
   else{T.carBody.instanceMatrix.needsUpdate=true;T.carCab.instanceMatrix.needsUpdate=true}
 }
 /* ---------- bus wheels: one instanced mesh for every bus, so they can roll ---------- */
@@ -9099,6 +9139,11 @@ function ffWater3D(g,city,wm,foamP,foamI){
     addL(deck,e.w+8,.5,pr[0],pr[1]);addL(asph,e.w,.56,pr[0],pr[1]);addL(ln,1.2,.62,pr[0],pr[1]);
     for(const s of[-1,1]){const o=s*(e.w/2+3.2);addL(rail,2.2,.64,[A.x+nx*o,A.y+ny*o],[B.x+nx*o,B.y+ny*o])}}
   for(const o of lay.values()){const r=ribbon(o.pts,o.w,o.y,o.mat);r.userData.keep=true;g.add(r)}
+  // real parapets and a concrete fascia under the deck (merged into the static city mesh, a few boxes per bridge)
+  {const pm=M('#e3e7ea',{roughness:.55,metalness:.1}),fm=M('#b7b9b3',{roughness:.9});
+   for(const e of city.edges){if(!e.br)continue;const A=N[e.a],B=N[e.b],dx=B.x-A.x,dy=B.y-A.y,l=Math.hypot(dx,dy);if(l<8)continue;const nx=-dy/l,ny=dx/l,mx=(A.x+B.x)/2,my=(A.y+B.y)/2,rot=-Math.atan2(dy,dx);
+     const f=box(g,l,1.7,e.w+8,mx,-.15,my,fm,false);f.rotation.y=rot;
+     for(const s2 of[-1,1]){const o=s2*(e.w/2+3.2),r2=box(g,l,1.7,.9,mx+nx*o,1.4,my+ny*o,pm,false);r2.rotation.y=rot}}}
 }
 /* street names for a free-form district: a label on the middle of long ways (and every 380 units on very long ones), turned to run along the road and kept the right way up */
 function ffLabelSpots(city){
@@ -9118,7 +9163,7 @@ function build3D(city){WX.ao=true;try{return build3D0(city)}finally{WX.ao=false}
 function build3D0(city){
   T.chim=[];
   if(T.city){T.scene.remove(T.city);disposeTree(T.city);if(T.groundTex)T.groundTex.dispose()}
-  T.cars=[];carDispose();if(T.carBody){T.dyn.remove(T.carBody);T.dyn.remove(T.carCab);T.carBody.dispose();T.carCab.dispose();T.carBody.material.dispose()}
+  T.cars=[];carDispose();if(T.carSh){T.dyn.remove(T.carSh);T.carSh.dispose();T.carSh=null}if(T.carBody){T.dyn.remove(T.carBody);T.dyn.remove(T.carCab);T.carBody.dispose();T.carCab.dispose();T.carBody.material.dispose()}
   const g=new THREE.Group();T.flick=[];const K=regionKit(city);K.prep(city);
   const tex=srgbTex(city.img);tex.anisotropy=Math.min(8,T.r.capabilities.getMaxAnisotropy());T.groundTex=tex;
   T.groundMat=wxPatch(new THREE.MeshStandardMaterial({map:tex,roughness:.95,envMap:T.env,envMapIntensity:.15}),true);
@@ -9240,6 +9285,12 @@ function build3D0(city){
       box(g,2.8,6,2.8,b.x+(ridgeAlongX?b.w*.25:0),b.h+roofH*.55+1,b.y+(ridgeAlongX?0:b.d*.25),brickMat);
       for(const s of[-1,1]){box(g,3.6,3.8,.5,b.x+s*b.w*.3,b.h*.58,b.y+b.d/2+.15,winMat,false);box(g,4.4,4.6,.3,b.x+s*b.w*.3,b.h*.58,b.y+b.d/2+.05,frameMat,false)}
       box(g,3.2,6.4,.5,b.x,3.2,b.y+b.d/2+.15,doorMat,false);
+      {const Rh=rb0(b),v1=Rh(),v2=Rh(),v3=Rh(),ov=M('#4d535c',{roughness:.9});   // per-house character: base course, shutters, enclosed porch or open canopy (merged with the walls, no extra draw calls)
+        box(g,b.w+.7,1.1,b.d+.7,b.x,.55,b.y,M(mixHex(b.col,'#4a4338',.5),{roughness:.95}),false);
+        if(v1<.55){const sc=M(['#3f6b4a','#2f5a8a','#8a3b30','#4a4a52'][Math.floor(v3*4)],{roughness:.8});for(const s of[-1,1])for(const t of[-1,1])box(g,.9,4.2,.35,b.x+s*b.w*.3+t*2.7,b.h*.58,b.y+b.d/2+.25,sc,false)}
+        const pz=b.y+b.d/2;
+        if(v2<.34){box(g,7.2,7.2,3.4,b.x,3.6,pz+1.7,wallMat);box(g,8.2,.6,4.4,b.x,7.5,pz+1.9,ov);box(g,3.2,5.8,.5,b.x,2.9,pz+3.5,doorMat,false);box(g,3.8,.5,.4,b.x,.3,pz+3.7,M('#b9b6ac'),false)}
+        else if(v2<.68){box(g,6.4,.5,3.2,b.x,7.4,pz+1.6,ov);for(const s of[-1,1])box(g,.5,7.2,.5,b.x+s*2.9,3.6,pz+2.9,frameMat,false);box(g,5,.35,2.2,b.x,.2,pz+1.8,M('#b9b6ac'),false)}}
     }
   }finally{if(it.b&&it.b.rm&&it.b.ang)rmRotate(g,it.b,n0)}
   }
@@ -9568,6 +9619,8 @@ function ensureBus(b){
   const ws=box(g,.7,4.2,6.8,12.55,6.5,0,glassM,false);ws.rotation.z=-.1;
   box(g,.5,1.1,5.2,12.7,9.2,0,M('#ffb347',{emissive:'#ffb347',eBase:1.8}),false);
   for(const z of[-2.8,2.8]){box(g,.5,.9,1.3,12.75,3,z,M('#ffffff',{emissive:'#fff6d0',eBase:3}),false);box(g,.5,.9,1.1,-12.75,3.2,z,M('#8c1a14',{emissive:'#ff2a1a',eBase:1.5}),false)}
+  box(g,.7,.9,8.1,12.55,2.3,0,dark,false);box(g,.7,.9,8.1,-12.55,2.3,0,dark,false);box(g,.2,.7,2.4,12.95,2.5,0,M('#f4f1ea',{roughness:.5}),false);   // bumpers and number plate
+  for(const z of[-4.5,4.5]){box(g,.35,1.7,.5,11.2,7.6,z,dark,false);box(g,.3,.35,.9,11.2,7.6,z*.93,dark,false)}                                   // wing mirrors
   const roof=box(g,21,.5,6.4,0,10.45,0,liv,false);
   box(g,6,1.2,4,-5,11.1,0,M('#aeb6bd',{roughness:.5,metalness:.5}));
   const bar=box(g,1,.6,1.6,-9,10.9,0,M('#3fb868',{emissive:'#3fb868',eBase:1}),false);
@@ -10099,6 +10152,7 @@ function lighting(now){
     T.rain.geometry.setDrawRange(0,n*2);T.rain.geometry.attributes.position.needsUpdate=true;
   }
   if(T.waterTex){T.waterTex.offset.x=(now/60000)%1;T.waterTex.offset.y=(now/90000)%1}
+  if(T.foamMat)T.foamMat.opacity=(ui.rm||PROF.gfx==='saver')?.3:.3+.12*Math.sin(now/1100)+.05*Math.sin(now/370);   // shore foam breathes with the waves
   if(T.blink)T.blink.emissiveIntensity=(.6+.9*(Math.floor(now/700)%2))*(.4+.6*ev);
 }
 /* ---- life: chimney smoke on European roofs and a few birds circling the map. One Points draw call each, preallocated buffers, off in Battery saver / Light and
