@@ -95,10 +95,19 @@ function wdMerge(id,o){
   if(!wdAppendOnly(g0,g1)){console.warn('world: merge would renumber the city');WDM.key='';return false}
   WDM.list=nl;wdRunSave();
   let L=Object.assign({},LEVELS[i],{map:LEVELS[i].map.slice()});
-  {const D=DIFFS[PROF.diff]||DIFFS.standard;L=Object.assign({},L,{patience:L.patience*D.pat,perDay:L.perDay*D.day,cash:Math.round(L.cash*D.cash),goals:L.goals?Object.assign({},L.goals,{profit:Math.round(L.goals.profit*D.goal)}):L.goals})}
+  {const D=DIFFS[PROF.diff]||DIFFS.standard;L=Object.assign({},L,{patience:L.patience*D.pat,perDay:L.perDay*D.day*(typeof wdEase==='function'?wdEase(L):1),cash:Math.round(L.cash*D.cash),goals:L.goals?Object.assign({},L.goals,{profit:Math.round(L.goals.profit*D.goal)}):L.goals})}
   L.seed=L0.seed;G.L=L;G.levelIdx=i;WDLAY=null;
   G.city=buildCity(L);
   if(T.ok){build3D(G.city);resetDyn()}
+  // when the new district lies north or west of the city every position moves by the same amount: move everything that remembers a place
+  {const sx=g1.nodes[0].x-g0.nodes[0].x,sy=g1.nodes[0].y-g0.nodes[0].y;
+   if(Math.abs(sx)>.01||Math.abs(sy)>.01){
+     for(const st of G.stops.values()){st.x+=sx;st.y+=sy}
+     for(const d of G.depots.values()){d.x+=sx;d.y+=sy}
+     for(const b of G.buses){if(b.x!=null){b.x+=sx;b.y+=sy}}
+     for(const c of G.citizens){c.x+=sx;c.y+=sy;if(c.dest){c.dest={x:c.dest.x+sx,y:c.dest.y+sy}}c.ob=blockKey(c.x,c.y);c.db=blockKey(c.dest.x,c.dest.y)}
+     G.parts=[];G.bubbles=[];G.gaveBlock={};G.okBlock={};G.town=townNew();
+   }}
   G.wdBase=G.day;G.delivered=0;G.gaveUp=0;G.rev=0;G.cost=0;
   const grant=Math.round(L.cash*.4);G.money+=grant;
   for(const r of G.routes)recalcRoute(r);
@@ -121,7 +130,7 @@ function wdReveal(b){
 /* a merged city is big: riders mostly go somewhere near them (the nearest of three random candidates), as real commutes do; a single district keeps the plain random choice */
 function wdLocalPick(list,orig){
   if(list.length<12||WDM.list.length<2||!G.L||!G.L.wd)return list[Math.floor(rnd()*list.length)];
-  let b=null,bd=1e18;for(let k=0;k<3;k++){const c=list[Math.floor(rnd()*list.length)],d=(c.x-orig.x)*(c.x-orig.x)+(c.y-orig.y)*(c.y-orig.y);if(d<bd){bd=d;b=c}}
+  let b=null,bd=1e18;for(let k=0;k<(WDM.list.length>=3?6:3);k++){const c=list[Math.floor(rnd()*list.length)],d=(c.x-orig.x)*(c.x-orig.x)+(c.y-orig.y)*(c.y-orig.y);if(d<bd){bd=d;b=c}}
   return b;
 }
 const wdLodOn=city=>!!(G.L&&G.L.wd&&WDM.list.length>=3&&WDM.list[WDM.list.length-1]===G.L.wd);
@@ -130,6 +139,8 @@ function wdStartFresh(){
   const st=getStars();try{for(const i of WD.camp)delete st[i];localStorage.setItem('rhr.stars',JSON.stringify(st))}catch(e){}
   WDM.list=[WORLD_DATA.districts[0].id];WDM.done=[];wdRunSave();
 }
+/* a founded city starts small again: its first districts are eased back from the ramp and grow back to full demand over five districts */
+function wdEase(L){if(!L||!L.wd||L.wdK<6)return 1;return Math.min(1,.55+.15*Math.max(0,WDM.list.length-1))}
 function wdLevel(d,k,n){
   const R=WG.ramp(k,n,d),cy=WORLD_DATA.cities[d.city];
   const L=ctLevel({id:d.id,town:d.city,name:d.name,ll:[0,0],region:cy.region,theme:'urban',approx:false,ff:null,chips:d.chips||[],rows:[],cols:[],map:['.'],blurb:d.blurb,intro:d.intro,outro:d.outro},{id:d.city,name:cy.name},0,0,1,500+k);

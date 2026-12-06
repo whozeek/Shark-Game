@@ -135,3 +135,25 @@ Scripted play (`play_merge.js`, simple bot: greedy cover of the newest district,
 * Node counts overshoot the target in the biggest districts (the capital has about 590 nodes against a cap of about 500) because the gate, ring and river roads alone cost that many.
 * No highways and no ambient world traffic between districts in this campaign (the world plan is empty).
 * The surroundings far beyond the nearest ring are plain ground, not full towns.
+
+## Ramp retune and the bot (after the Connecticut removal)
+
+The Connecticut campaign and the real-map levels are gone (level slots 23 to 40 stay as inert stubs, a stored campaign mode of 'ct' becomes 'world'). The ramp was retuned so the World campaign can be won with a reasonable strategy:
+
+- perDay curve `[[0,40],[.06,60],[.2,110],[.4,220],[.6,360],[.8,520],[1,720]]`, patience `150 -> 80`, transfers on from the second district.
+- A founded city is eased back: from district 7 on, `wdEase` scales riders per day by `.55 + .15 * (districts merged so far in this city - 1)`, capped at 1, so the first districts of a new city are not a wall.
+- Day growth counts days since the last merge, not since the campaign began.
+
+`tools/world/play_merge.js` is the bot: it pays $30 per stop and the real bus price, covers new streets with a greedy stop set (at most 36 per district), chains routes of 7 stops that share an end stop (trunk plus feeders, transfers), and tops buses up each day to about one per 20 riders of demand. Result (22-stage run, one growing city):
+
+| stage | district | riders/day | routes | buses | delivered % | bank | stars | result |
+|---|---|---|---|---|---|---|---|---|
+| 1-4 | Pennywick (4 districts) | 40-70 | 2-13 | 4-26 | 100 | 9.5k-31k | 3 | cleared |
+| 5-6 | Old Brackenford, Tannery Bend | 80-90 | 19-25 | 38-50 | 100-98 | 42k-50k | 3 | cleared |
+| 7-8 | Bracken Heights, Millrace Yard | 100-110 | 31-37 | 62-74 | 96-95 | 52k | 2 | cleared |
+| 9 | Westgate Ring (new city) | 69 | 6 | 12 | 94 | 7.9k | 2 | cleared |
+| 10-13 | Highmoor (4 districts) | 98-190 | 12-30 | 24-60 | 96-94 | 12k-28k | 2-3 | cleared |
+| 14 | Orrin Wharf (new city) | 113 | 6 | 12 | 94 | 14k | 2 | cleared |
+| 15 | Collegiate Quarter | 154 | 12 | 24 | 88 | 18k | - | LOST |
+
+The bot never builds more than 36 stops per district, which is what finally loses stage 15; a human who adds stops and buses where riders wait would continue. Early districts have a lot of slack, the late ones are tight (profit negative for the bot at stages 7-8).

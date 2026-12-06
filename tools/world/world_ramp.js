@@ -5,8 +5,8 @@
 'use strict';
 const RAMP={
  curve:{
-  perDay:[[0,40],[.06,60],[.2,120],[.4,250],[.6,400],[.8,560],[1,760]],      // riders spawned per day: the main demand knob
-  patience:[[0,150],[.2,130],[.5,105],[.8,85],[1,72]],                            // seconds of patience (lower is harder)
+  perDay:[[0,40],[.06,60],[.2,110],[.4,220],[.6,360],[.8,520],[1,720]],      // riders spawned per day: the main demand knob
+  patience:[[0,150],[.2,140],[.5,115],[.8,95],[1,80]],                            // seconds of patience (lower is harder)
   cash:[[0,9000],[.3,12500],[.6,17000],[1,25000]],                             // opening cash
   sat:[[0,.5],[.15,.62],[.5,.76],[1,.86]],                                     // share of riders that must arrive
   gaveShare:[[0,.6],[.2,.42],[.5,.2],[1,.1]],                                  // share of all riders allowed to give up
@@ -22,7 +22,7 @@ const RAMP={
   stops:[[0,0],[.45,10],[.7,16],[.9,22]],              // stops you must have open at the end
   ev:[[0,[]],[.08,['closure']],[.17,['closure','concert']],[.28,['closure','concert','breakdown']],[.42,['closure','concert','breakdown','storm','fog']],
       [.58,['closure','concert','breakdown','storm','fog','parade']],[.75,['closure','concert','breakdown','storm','fog','parade','accident','flood','snow']]],
-  express:[[0,0],[.08,1]],transfer:[[0,0],[.2,1]],
+  express:[[0,0],[.08,1]],transfer:[[0,0],[.02,1]],       // riders may change buses from the second district on: in a merged city the network is one trunk with feeders
   riders:[[0,['commuter','student']],[.12,['commuter','student','tourist','rush']],[.3,['commuter','student','tourist','rush','wheel']]]
  }
 };
