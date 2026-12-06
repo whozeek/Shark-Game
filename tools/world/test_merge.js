@@ -36,6 +36,7 @@ const [file,nS]=[process.argv[2],process.argv[3]||'8'];
       ok(same,'ids changed by merging '+nx);
       ok(G.stops.size===snap.stops.length&&snap.stops.every(id=>G.stops.has(id)),'stops lost at '+nx);
       ok(G.buses.map(x=>x.id).join()===snap.buses.join(),'buses lost at '+nx);
+      ok([...G.stops.values()].every(st=>Math.hypot(st.x-c.nodes[st.id].x,st.y-c.nodes[st.id].y)<40),'a stop is no longer at its junction after merging '+nx+' (the frame moved)');
       ok(G.routes.length===snap.routes,'routes lost at '+nx);
       ok(G.money>=snap.money,'money fell at merge '+nx);
       ok(m.selfCheck()===0,'selfCheck '+nx+': '+m.selfCheck());

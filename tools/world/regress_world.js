@@ -18,19 +18,21 @@ const file=process.argv[2];let fail=0;const ok=(c,m)=>{console.log(c?'ok  ':'FAI
   ok(await p.evaluate(()=>window.__rhr.G.L.wd==='pennywick-quay'),'first level button starts Quay Row');
   ok(await p.evaluate(()=>!!window.__rhr.meta.worldOn()),'world renderer on for a world level');
   // modes
-  for(const[mode,lv]of[['ct','ct'],['classic','classic']]){
+  for(const[mode,lv]of[['classic','classic']]){
     await p.evaluate(()=>{document.getElementById('ov').hidden=true;window.__rhr.meta.showCampaign()});await p.waitForTimeout(500);
     await p.click('[data-act=campmode][data-v='+mode+']');await p.waitForTimeout(1500);
     ok(await p.evaluate(m=>localStorage.getItem('rhr.campmode')===m,mode),'switch to '+mode+' is stored');
     await p.click('[data-act=level]');await p.waitForTimeout(5000);
-    ok(await p.evaluate(m=>m==='ct'?!!window.__rhr.G.L.ct:!window.__rhr.G.L.ct&&!window.__rhr.G.L.wd,mode),mode+' first level starts');
+    ok(await p.evaluate(m=>!window.__rhr.G.L.wd,mode),mode+' first level starts');
   }
   await p.evaluate(()=>{document.getElementById('ov').hidden=true;window.__rhr.meta.showCampaign()});await p.waitForTimeout(500);
   await p.click('[data-act=campmode][data-v=world]');await p.waitForTimeout(800);
+  ok(await p.evaluate(()=>!document.querySelector('[data-act=campmode][data-v=ct]')&&document.querySelectorAll('[data-act=campmode]').length===2),'campaign switch has World and Classic only');
+  ok(await p.evaluate(()=>{localStorage.setItem('rhr.campmode','ct');const m=window.__rhr.meta;return m.ctGetMode()==='world'&&localStorage.getItem('rhr.campmode')==='world'}),'a stored Connecticut mode falls back to World');
   // indices and old levels
   const idx=await p.evaluate(()=>{const R=window.__rhr,m=R.meta;return{metro:m.metro.idx,base:m.WD.base,len:R.meta.LEVELS.length,name22:m.LEVELS[22].name}});
   ok(idx.metro===22&&idx.base>idx.metro,'METRO_IDX stays 22, world levels appended after it (base '+idx.base+', '+idx.len+' levels)');
-  for(const i of[0,3,7,13,22,m_ct()]){const r=await p.evaluate(i=>{const R=window.__rhr;R.loadLevel(i,{skipTut:true});document.getElementById('ov').hidden=true;R.G.modal=false;return{name:R.G.L.name,sc:R.meta.selfCheck(),n:R.G.city.nodes.length}},i);ok(r.sc===0&&r.n>10,'old level '+i+' loads ('+r.name+', '+r.n+' nodes, selfCheck '+r.sc+')')}
+  for(const i of[0,3,7,13,22,24]){const r=await p.evaluate(i=>{const R=window.__rhr;R.loadLevel(i,{skipTut:true});document.getElementById('ov').hidden=true;R.G.modal=false;return{name:R.G.L.name,sc:R.meta.selfCheck(),n:R.G.city.nodes.length}},i);ok(r.sc===0&&r.n>10,'old level '+i+' loads ('+r.name+', '+r.n+' nodes, selfCheck '+r.sc+')')}
   // classic expansion invariants: days pass on a classic level, the map grows, ids stay valid
   const ex=await p.evaluate(()=>{const R=window.__rhr,m=R.meta,G=R.G;R.loadLevel(3,{skipTut:true});document.getElementById('ov').hidden=true;G.modal=false;
     const id=G.city.nodes.filter(n=>n.adj.length>1)[0].id;R.addStop(id,true);const n0=G.city.nodes.length;let sc=0;
@@ -48,5 +50,4 @@ const file=process.argv[2];let fail=0;const ok=(c,m)=>{console.log(c?'ok  ':'FAI
   ok(sv.same&&sv.lvl==='pennywick-lantern-hill'||sv.same,'save/load of a world level is exact ('+sv.lvl+')');if(!sv.same)console.log(sv.a,'\n',sv.b);
   console.log('page errors',errs.length?errs.slice(0,3):'none');if(errs.length)fail++;
   await b.close();process.exit(fail?1:0);
-  function m_ct(){return 24}
 })();

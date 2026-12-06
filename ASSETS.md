@@ -1,3 +1,5 @@
+> The Connecticut campaign was removed from the game; this file is kept as the record of where that map data came from. Nothing listed here ships any more.
+
 # Assets and data sources
 
 ## Connecticut campaign map data
