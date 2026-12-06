@@ -9140,7 +9140,7 @@ function ffWater3D(g,city,wm,foamP,foamI){
     for(const s of[-1,1]){const o=s*(e.w/2+3.2);addL(rail,2.2,.64,[A.x+nx*o,A.y+ny*o],[B.x+nx*o,B.y+ny*o])}}
   for(const o of lay.values()){const r=ribbon(o.pts,o.w,o.y,o.mat);r.userData.keep=true;g.add(r)}
   // real parapets and a concrete fascia under the deck (merged into the static city mesh, a few boxes per bridge)
-  {const pm=M('#e3e7ea',{roughness:.55,metalness:.1}),fm=M('#b7b9b3',{roughness:.9});
+  if(PROF.gfx!=='saver'){const pm=M('#f4f1ea'),fm=M('#9aa5ae',{roughness:.4,metalness:.8,envMapIntensity:.9});   // existing city materials: merged with them, no new draw calls
    for(const e of city.edges){if(!e.br)continue;const A=N[e.a],B=N[e.b],dx=B.x-A.x,dy=B.y-A.y,l=Math.hypot(dx,dy);if(l<8)continue;const nx=-dy/l,ny=dx/l,mx=(A.x+B.x)/2,my=(A.y+B.y)/2,rot=-Math.atan2(dy,dx);
      const f=box(g,l,1.7,e.w+8,mx,-.15,my,fm,false);f.rotation.y=rot;
      for(const s2 of[-1,1]){const o=s2*(e.w/2+3.2),r2=box(g,l,1.7,.9,mx+nx*o,1.4,my+ny*o,pm,false);r2.rotation.y=rot}}}
@@ -9196,7 +9196,7 @@ function build3D0(city){
   }
   if(city.ff)ffWater3D(g,city,wm,foamP,foamI);
   if(foamP.length){const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(foamP,3));fg.setIndex(foamI);T.foamMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});const fm=new THREE.Mesh(fg,T.foamMat);fm.userData.keep=true;fm.renderOrder=1;g.add(fm)}else T.foamMat=null;
-  const roofMat=M('#7b7f84',{roughness:.9}),winMat=M('#35516d',{roughness:.12,metalness:.6,emissive:'#ffc874',eBase:.9,envMapIntensity:1}),frameMat=M('#f4f1ea'),doorMat=M('#7a4d33'),brickMat=M('#8d4f3b'),metalMat=M('#9aa5ae',{roughness:.4,metalness:.8,envMapIntensity:.9}),redMat=M('#e2483d',{emissive:'#ff3b30',eBase:1.6});
+  const roofMat=M('#7b7f84',{roughness:.9}),winMat=M('#35516d',{roughness:.12,metalness:.6,emissive:'#ffc874',eBase:1.5,envMapIntensity:1}),frameMat=M('#f4f1ea'),doorMat=M('#7a4d33'),brickMat=M('#8d4f3b'),metalMat=M('#9aa5ae',{roughness:.4,metalness:.8,envMapIntensity:.9}),redMat=M('#e2483d',{emissive:'#ff3b30',eBase:1.6});
   T.blink=redMat;
   const trees=[],KC={roofMat,winMat,frameMat,doorMat,brickMat,metalMat,redMat};
   for(const it of city.items){
@@ -9285,12 +9285,11 @@ function build3D0(city){
       box(g,2.8,6,2.8,b.x+(ridgeAlongX?b.w*.25:0),b.h+roofH*.55+1,b.y+(ridgeAlongX?0:b.d*.25),brickMat);
       for(const s of[-1,1]){box(g,3.6,3.8,.5,b.x+s*b.w*.3,b.h*.58,b.y+b.d/2+.15,winMat,false);box(g,4.4,4.6,.3,b.x+s*b.w*.3,b.h*.58,b.y+b.d/2+.05,frameMat,false)}
       box(g,3.2,6.4,.5,b.x,3.2,b.y+b.d/2+.15,doorMat,false);
-      {const Rh=rb0(b),v1=Rh(),v2=Rh(),v3=Rh(),ov=M('#4d535c',{roughness:.9});   // per-house character: base course, shutters, enclosed porch or open canopy (merged with the walls, no extra draw calls)
-        box(g,b.w+.7,1.1,b.d+.7,b.x,.55,b.y,M(mixHex(b.col,'#4a4338',.5),{roughness:.95}),false);
-        if(v1<.55){const sc=M(['#3f6b4a','#2f5a8a','#8a3b30','#4a4a52'][Math.floor(v3*4)],{roughness:.8});for(const s of[-1,1])for(const t of[-1,1])box(g,.9,4.2,.35,b.x+s*b.w*.3+t*2.7,b.h*.58,b.y+b.d/2+.25,sc,false)}
-        const pz=b.y+b.d/2;
-        if(v2<.34){box(g,7.2,7.2,3.4,b.x,3.6,pz+1.7,wallMat);box(g,8.2,.6,4.4,b.x,7.5,pz+1.9,ov);box(g,3.2,5.8,.5,b.x,2.9,pz+3.5,doorMat,false);box(g,3.8,.5,.4,b.x,.3,pz+3.7,M('#b9b6ac'),false)}
-        else if(v2<.68){box(g,6.4,.5,3.2,b.x,7.4,pz+1.6,ov);for(const s of[-1,1])box(g,.5,7.2,.5,b.x+s*2.9,3.6,pz+2.9,frameMat,false);box(g,5,.35,2.2,b.x,.2,pz+1.8,M('#b9b6ac'),false)}}
+      if(PROF.gfx!=='saver'){const Rh=rb0(b),v1=Rh(),v2=Rh(),v3=Rh(),pz=b.y+b.d/2;   // per-house character: plinth, shutters, enclosed porch or open canopy. Only materials this builder already uses, so the merged mesh gains no draw calls
+        box(g,b.w+.7,1.1,b.d+.7,b.x,.55,b.y,doorMat,false);
+        if(v1<.55){const sc=v3<.5?doorMat:frameMat;for(const s of[-1,1])for(const t of[-1,1])box(g,.9,4.2,.35,b.x+s*b.w*.3+t*2.7,b.h*.58,b.y+b.d/2+.25,sc,false)}
+        if(v2<.34){box(g,7.2,7.2,3.4,b.x,3.6,pz+1.7,wallMat);box(g,8.2,.6,4.4,b.x,7.5,pz+1.9,roofMat);box(g,3.2,5.8,.5,b.x,2.9,pz+3.5,doorMat,false);box(g,3.8,.5,.4,b.x,.3,pz+3.7,frameMat,false)}
+        else if(v2<.68){box(g,6.4,.5,3.2,b.x,7.4,pz+1.6,roofMat);for(const s of[-1,1])box(g,.5,7.2,.5,b.x+s*2.9,3.6,pz+2.9,frameMat,false);box(g,5,.35,2.2,b.x,.2,pz+1.8,frameMat,false)}}
     }
   }finally{if(it.b&&it.b.rm&&it.b.ang)rmRotate(g,it.b,n0)}
   }
@@ -9619,8 +9618,8 @@ function ensureBus(b){
   const ws=box(g,.7,4.2,6.8,12.55,6.5,0,glassM,false);ws.rotation.z=-.1;
   box(g,.5,1.1,5.2,12.7,9.2,0,M('#ffb347',{emissive:'#ffb347',eBase:1.8}),false);
   for(const z of[-2.8,2.8]){box(g,.5,.9,1.3,12.75,3,z,M('#ffffff',{emissive:'#fff6d0',eBase:3}),false);box(g,.5,.9,1.1,-12.75,3.2,z,M('#8c1a14',{emissive:'#ff2a1a',eBase:1.5}),false)}
-  box(g,.7,.9,8.1,12.55,2.3,0,dark,false);box(g,.7,.9,8.1,-12.55,2.3,0,dark,false);box(g,.2,.7,2.4,12.95,2.5,0,M('#f4f1ea',{roughness:.5}),false);   // bumpers and number plate
-  for(const z of[-4.5,4.5]){box(g,.35,1.7,.5,11.2,7.6,z,dark,false);box(g,.3,.35,.9,11.2,7.6,z*.93,dark,false)}                                   // wing mirrors
+  if(PROF.gfx!=='saver'){box(g,.7,.9,8.1,12.55,2.3,0,glassM,false);box(g,.7,.9,8.1,-12.55,2.3,0,glassM,false)}   // bumpers
+  if(PROF.gfx!=='saver')for(const z of[-4.5,4.5]){box(g,.35,1.7,.5,11.2,7.6,z,glassM,false);box(g,.3,.35,.9,11.2,7.6,z*.93,glassM,false)}   // wing mirrors
   const roof=box(g,21,.5,6.4,0,10.45,0,liv,false);
   box(g,6,1.2,4,-5,11.1,0,M('#aeb6bd',{roughness:.5,metalness:.5}));
   const bar=box(g,1,.6,1.6,-9,10.9,0,M('#3fb868',{emissive:'#3fb868',eBase:1}),false);
