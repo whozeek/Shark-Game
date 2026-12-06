@@ -101,3 +101,13 @@ node build.mjs          # bundles everything into rush-hour-routes.html
 * **Contents (real vs reduced):** roads (motorway/trunk, primary/secondary, tertiary/minor; tunnels and service roads dropped; dual carriageways collapsed to one line; thinned per sector to a node budget: about 1,600 nodes in the whole frame, at most 940 per level); buildings: oriented rectangles (plus simplified polygons for about 440 large footprints), 4,465 of 58,727 footprints kept, heights from `render_height` where mapped and estimated otherwise; water, parks, grass and woods as polygons clipped per sector; named landmarks (clinic, college, arena, school) and neighbourhood names for naming sectors. The game enlarges building sizes for its wide roads.
 * **Rebuild:** `cd tools/geo/world && npm install pbf @mapbox/vector-tile && node bake_real.mjs <dir of v_<x>_<y>.pbf tiles x 4857-4862, y 6130-6135>` (set `STARTS` to change the start squares, `METRICS=1` to write window metrics) then `python3 tools/geo/inject_real.py`. 36 tile requests once, by hand, never at run time; the game fetches nothing for these levels.
 * **Growth beyond the baked frame:** not implemented; a level can grow only inside its 3.5 km window (49 sectors).
+
+
+---
+
+## 7. The invented world (World campaign, "Aldermere")
+
+* **What is shipped:** no map data at all. The seven cities and 36 districts are invented (names, coasts, rivers, lakes, streets, landmarks). The geometry is generated at run time by `tools/world/world_arch.js` from a seed, so a saved game rebuilds the same streets on every device (the generator uses only exact arithmetic and rounds to 0.1).
+* **What was learned from real data:** `tools/world/measure_style.py` measures street-network *statistics* (block length, street curvature, junction mix, dead-end share, branching spacing) from the already bundled Bridgeport OpenStreetMap extract (`tools/geo/real_bridgeport.json`, section 6) and writes `tools/world/style_stats.json`. Those numbers set generator parameters only. No coordinate, street shape or name is copied into the output.
+* **Credit:** the statistics derive from OpenStreetMap data, so the World campaign credits read: "The maps are invented and inspired by statistics of real street networks (OpenStreetMap contributors, ODbL); no real geometry is copied." The Connecticut campaign, the real-map levels and the explorer keep their own OpenStreetMap credits (sections 1, 2 and 6).
+* **Design and numbers:** `docs/WORLD_DESIGN.md`. Tests: `node tools/world/test_world.js` (layout, determinism, ramp).

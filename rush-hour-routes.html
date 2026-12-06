@@ -1963,12 +1963,12 @@ Object.assign(WG,{district,ARCH,Ctx,grow,growOne,spine});
 'use strict';
 const RAMP={
  curve:{
-  perDay:[[0,40],[.06,62],[.2,150],[.4,330],[.6,520],[.8,720],[1,940]],      // riders spawned per day: the main demand knob
-  patience:[[0,96],[.2,80],[.5,64],[.8,52],[1,46]],                            // seconds of patience (lower is harder)
+  perDay:[[0,40],[.06,60],[.2,120],[.4,250],[.6,400],[.8,560],[1,760]],      // riders spawned per day: the main demand knob
+  patience:[[0,150],[.2,130],[.5,105],[.8,85],[1,72]],                            // seconds of patience (lower is harder)
   cash:[[0,9000],[.3,12500],[.6,17000],[1,25000]],                             // opening cash
   sat:[[0,.5],[.15,.62],[.5,.76],[1,.86]],                                     // share of riders that must arrive
   gaveShare:[[0,.6],[.2,.42],[.5,.2],[1,.1]],                                  // share of all riders allowed to give up
-  profit:[[0,300],[.1,700],[.3,2200],[.6,7500],[1,17500]],                     // profit goal
+  profit:[[0,200],[.1,500],[.3,1600],[.6,5000],[1,12000]],                     // profit goal
   amProb:[[0,0],[.3,0],[.55,.3],[1,.9]],                                       // chance of a morning event
   midProb:[[0,0],[.4,0],[.65,.35],[1,.9]],                                     // chance of a midday event
   concert:[[0,14],[1,56]],closureDur:[[0,28],[1,50]]
@@ -2297,6 +2297,16 @@ function wdForest(FRs,x,z,wx,wz){
 /* the road plan of the World campaign: the roads of every district already reach the border (they are generated to meet), so there is no extra corridor network */
 function wdPlan(Hp,R,lay){
   const{strips,segs,rings,deco,nodes,edges}=Hp;
+  // frames of neighbouring districts can be up to 80 units apart (whole-cell tiling): bridge every gate road across that gap
+  const W=wdInit(),ids=new Set(Object.keys(lay.t).map(i=>LEVELS[i].wd)),A=lay.t[G.levelIdx],gx=Math.max(0,G.city.w-A.w),gy=Math.max(0,G.city.h-A.h);
+  const loc=(x,y)=>[x-A.ax+(x>=A.ax+A.w-1?gx:0),y-A.ay+(y>=A.ay+A.h-1?gy:0)];
+  for(const e of W.lay.edges){
+    if(!ids.has(e.a)||!ids.has(e.b))continue;const gap=e.dir==='E'?e.xb-e.xa:e.yb-e.ya;if(gap<1)continue;
+    for(const g of W.G[e.a])if(g.pair===e.b&&W.lay.edges[g.i]===e){
+      const p0=e.dir==='E'?[e.xa,g.y]:[g.x,e.ya],p1=e.dir==='E'?[e.xb,g.y]:[g.x,e.yb],a0=loc(p0[0],p0[1]),a1=loc(p1[0],p1[1]),w=g.cls==='a'?24:15;
+      strips.push({pts:[a0,a1],w,kind:'pl',deck:false});segs.push([a0[0],a0[1],a1[0],a1[1]]);
+    }
+  }
   return{strips,segs,rings,deco,nodes,edges,portals:[],crossings:[],iPts:[],seaApprox:wdFeat(lay).coast(0),xI0:0};
 }
 
@@ -3572,12 +3582,13 @@ function showDrivers(){
 }
 
 
-const GUIDE_TABS=[['start','Start here'],['town','Town Voice and Mood'],['tools','Tools & top bar'],['routes','Route buttons'],['stops','Stop buttons'],['riders','Riders'],['money','Money'],['events','Events'],['unlocks','Unlocks'],['metro','Metropolis mode'],['strategy','Strategy'],['access','Accessibility'],['ct','Connecticut and credits'],['geo','World explorer and data credits']];
+const GUIDE_TABS=[['start','Start here'],['town','Town Voice and Mood'],['tools','Tools & top bar'],['routes','Route buttons'],['stops','Stop buttons'],['riders','Riders'],['money','Money'],['events','Events'],['unlocks','Unlocks'],['metro','Metropolis mode'],['strategy','Strategy'],['access','Accessibility'],['wd','World campaign and credits'],['ct','Connecticut and credits'],['geo','World explorer and data credits']];
 const GUIDE={
 geo:`<h3>World explorer</h3><p>From the main menu choose <b>Explore the world</b>. A 3D globe shows the real continents, oceans, countries and large cities (Natural Earth data, bundled in the game, works offline). Drag or use the arrow keys / WASD to turn it, scroll, pinch or +/- to zoom, then click, tap or press Enter on the crosshair to choose a place. The <b>Go to</b> box lists cities for keyboard users and also takes a latitude and longitude. Press <b>Explore here</b> and the camera dives in.</p>
 <h3>What is generated, and how</h3><p>The area around you (about 3 by 3 map tiles) is built from open data when you arrive: <b>roads</b> follow mapped OpenStreetMap roads, <b>buildings</b> use mapped footprints where they exist (with mapped heights when someone entered them, otherwise estimated), and <b>terrain</b> follows elevation tiles. Where footprints are missing in built-up areas the game adds <b>procedural buildings along the streets</b>, drawn in lighter, plainer colours and flagged <i>approximate</i>. <b>Streets, buildings and terrain do not exactly match the real place</b>, and the game never uses Google Maps or Google Earth.</p>
 <h3>Moving around</h3><p>WASD or arrows move, Shift is faster, Q/E sidestep, drag to look, wheel to zoom; 1 Walk, 2 Drive, 3 Fly. On a phone use the stick and drag to look. You cannot walk through buildings. <b>Start a bus game here</b> turns the roads within about 1.2 km into a Free Play map (normal cash, nothing counts toward the campaign). Escape goes back.</p>
 <h3>Credits</h3><ul><li>Map data \u00a9 <b>OpenStreetMap contributors</b>, available under the Open Database Licence (ODbL), <i>openstreetmap.org/copyright</i>. Tiles from <b>OpenFreeMap</b> (\u00a9 OpenMapTiles, data from OpenStreetMap), a free donation-funded service with no key and no guarantees.</li><li>Terrain: Mapzen/Tilezen terrain tiles on AWS Open Data (SRTM, 3DEP, GMTED2010, ETOPO1; courtesy of USGS and NOAA).</li><li>Globe: Natural Earth (public domain). Borders are de facto lines and not a statement on disputed territory.</li><li>If the network is blocked, the explorer falls back to a small bundled sample of Bridgeport, clearly labelled. Tapping <b>Credits &amp; limits</b> inside the explorer lists every licence, the limits and what your browser sends.</li></ul>`,
+wd:`<h3>The World campaign</h3><p>The default campaign is set in <b>Aldermere</b>, an invented world of seven cities and 36 districts. It starts in the tiny harbour village of Pennywick and grows outward: every neighbouring district you can see around the one you are playing is the next place to play, and roads, rivers, lakes and the sea carry on across the borders. Clearing a district opens its neighbours; open districts can be played in any order. The switch at the top of the Campaign screen still offers <b>Connecticut</b> and <b>Classic</b>, each with its own progress.</p><p>The game gets harder the further you go: more riders, shorter patience, bigger maps, more events (each kind is introduced a little at a time), and later districts also require a number of routes, buses or stops to clear. Missing a requirement means the district is not cleared, whatever the stars.</p><h3>Credits</h3><ul><li>The maps of Aldermere are <b>invented</b>: every street, name, district and coast was generated by the game from a seed. Only the style was learned: the generator uses statistics of real street networks (block sizes, curvature, junction types, branching), measured from OpenStreetMap data (<b>\u00a9 OpenStreetMap contributors, ODbL</b>). No real geometry is copied, so the streets are not those of any real place.</li><li>Maps in the Connecticut campaign, the real-map levels and the world explorer still credit OpenStreetMap as shown in their own sections.</li></ul>`,
 ct:`<h3>The Connecticut campaign</h3><p>The campaign now walks across the real state of Connecticut, town by town. Each map is a district of a real town: Bridgeport first, then Norwalk, Stamford, New Haven and Hartford. The other towns are marked <b>coming soon</b> on the map. Use the switch at the top of the Campaign screen to go back to the <b>Classic</b> campaign: its progress is kept separately.</p><p><b>Bridgeport · Black Rock (real map)</b> opens the campaign on real streets, buildings, water and parks from OpenStreetMap (© OpenStreetMap contributors, ODbL; vector tiles by OpenFreeMap © OpenMapTiles): Fairfield Avenue and the harbour, an easy start. <b>Downtown (real map)</b> comes later in Bridgeport with the same kind of data around Lafayette Boulevard and State Street, denser and harder, with I-95 and the river. Only a small piece is open at first. When a stop or route reaches the edge of the mapped area, the next 500 m sector opens (queued stops open it at the start of the next day), and each new day you can pick where else the map grows. Everything stays where it is, so stops, routes and buses keep working. The data is thinned for the game: streets are reduced, small buildings are left out, and buildings are drawn larger than life to suit the wide roads, so treat it as a model, not a survey.</p>
 <h3>How the real world is fitted onto the game</h3><p>The game still plays on its block grid. Each district's land use (homes, offices, parks, water, an arena, a university, a hospital) is fitted onto that grid following the real layout, and the streets painted on the grid carry the names of real streets nearest to each row and column. <b>These streets are grid-fitted to the real layout, they are not surveyed.</b> Districts marked <i>Approximate</i> were authored from general geographic knowledge; the tools in <code>tools/geo</code> turn real OpenStreetMap downloads into exact district data.</p>
 <h3>Credits</h3><ul><li>State and county outlines: US Census Bureau cartographic boundary files, packaged by the <i>us-atlas</i> npm package (public domain).</li><li>Where a district is built from OpenStreetMap data, it is marked and the credit reads <b>Map data \u00a9 OpenStreetMap contributors</b> (Open Database Licence).</li><li>Street names, landmark names and layouts of the approximate districts: authored for this game from general knowledge.</li></ul>`,
@@ -7197,9 +7208,9 @@ function worldOn(){
   const L=G.L;return !!(L&&(CAMPAIGN_CLASSIC.indexOf(G.levelIdx)>=0||isCtLevel(G.levelIdx))&&!L.real&&!G.free&&!L.daily&&!L.weekly&&!L.sandbox);
 }
 const WIG=1000, WIX=4800;               // the north-south interstate runs through a 1000 wide gap at x = WIX in every band
-function worldLayout(){
-  if(G.L&&G.L.wd)return wdLayout();
-  if(G.L&&isCtLevel(G.levelIdx))return ctLayout();
+function worldLayout(classic){
+  if(!classic&&G.L&&G.L.wd)return wdLayout();
+  if(!classic&&G.L&&isCtLevel(G.levelIdx))return ctLayout();
   if(WLAY)return WLAY;
   const t={},hh=i=>MARGIN*2+LEVELS[i].map.length*S,ww=i=>MARGIN*2+LEVELS[i].map[0].length*S;
   // four bands of towns from north to south; 'I' marks the interstate gap, a negative number is extra space (the heartland lake)
@@ -8330,7 +8341,7 @@ function flyFinish(){
 const WM_ICON={0:'🏡',1:'🌉',2:'🏙️',3:'🚢',7:'⛪',8:'🛶',9:'⛰️',10:'🏞️',11:'🚢',12:'⛪',13:'🗽',14:'❄️',15:'⛩️',16:'🌴',17:'🌉',18:'🛶',19:'🌆',20:'☀️',21:'🍑'};
 const WM_FILL={maple:'#86b865',harbor:'#6fa9c6',europe:'#d9a679',tokyo:'#a3a8c4',dubai:'#e6c57c',alpine:'#bdd0de',metro:'#8fa8bb'};
 function worldMiniMap(cur){
-  const lay=worldLayout(),t=lay.t,st=getStars(),GEO=lay.geo,x0=GEO.x0-700,x1=GEO.x1+700,y0=-1300,y1=GEO.y1+1500,W=x1-x0,Hh=y1-y0;
+  const lay=worldLayout(true),t=lay.t,st=getStars(),GEO=lay.geo,x0=GEO.x0-700,x1=GEO.x1+700,y0=-1300,y1=GEO.y1+1500,W=x1-x0,Hh=y1-y0;
   const seaY=GEO.y1+420,prog=campIdx();
   let h='<defs><radialGradient id="wmg"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>';
   h+='<rect x="'+x0+'" y="'+y0+'" width="'+W+'" height="'+Hh+'" fill="#a9cf86"/>';

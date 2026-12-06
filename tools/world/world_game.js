@@ -96,6 +96,16 @@ function wdForest(FRs,x,z,wx,wz){
 /* the road plan of the World campaign: the roads of every district already reach the border (they are generated to meet), so there is no extra corridor network */
 function wdPlan(Hp,R,lay){
   const{strips,segs,rings,deco,nodes,edges}=Hp;
+  // frames of neighbouring districts can be up to 80 units apart (whole-cell tiling): bridge every gate road across that gap
+  const W=wdInit(),ids=new Set(Object.keys(lay.t).map(i=>LEVELS[i].wd)),A=lay.t[G.levelIdx],gx=Math.max(0,G.city.w-A.w),gy=Math.max(0,G.city.h-A.h);
+  const loc=(x,y)=>[x-A.ax+(x>=A.ax+A.w-1?gx:0),y-A.ay+(y>=A.ay+A.h-1?gy:0)];
+  for(const e of W.lay.edges){
+    if(!ids.has(e.a)||!ids.has(e.b))continue;const gap=e.dir==='E'?e.xb-e.xa:e.yb-e.ya;if(gap<1)continue;
+    for(const g of W.G[e.a])if(g.pair===e.b&&W.lay.edges[g.i]===e){
+      const p0=e.dir==='E'?[e.xa,g.y]:[g.x,e.ya],p1=e.dir==='E'?[e.xb,g.y]:[g.x,e.yb],a0=loc(p0[0],p0[1]),a1=loc(p1[0],p1[1]),w=g.cls==='a'?24:15;
+      strips.push({pts:[a0,a1],w,kind:'pl',deck:false});segs.push([a0[0],a0[1],a1[0],a1[1]]);
+    }
+  }
   return{strips,segs,rings,deco,nodes,edges,portals:[],crossings:[],iPts:[],seaApprox:wdFeat(lay).coast(0),xI0:0};
 }
 

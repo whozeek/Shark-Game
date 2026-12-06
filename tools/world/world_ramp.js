@@ -5,12 +5,12 @@
 'use strict';
 const RAMP={
  curve:{
-  perDay:[[0,40],[.06,62],[.2,150],[.4,330],[.6,520],[.8,720],[1,940]],      // riders spawned per day: the main demand knob
-  patience:[[0,96],[.2,80],[.5,64],[.8,52],[1,46]],                            // seconds of patience (lower is harder)
+  perDay:[[0,40],[.06,60],[.2,120],[.4,250],[.6,400],[.8,560],[1,760]],      // riders spawned per day: the main demand knob
+  patience:[[0,150],[.2,130],[.5,105],[.8,85],[1,72]],                            // seconds of patience (lower is harder)
   cash:[[0,9000],[.3,12500],[.6,17000],[1,25000]],                             // opening cash
   sat:[[0,.5],[.15,.62],[.5,.76],[1,.86]],                                     // share of riders that must arrive
   gaveShare:[[0,.6],[.2,.42],[.5,.2],[1,.1]],                                  // share of all riders allowed to give up
-  profit:[[0,300],[.1,700],[.3,2200],[.6,7500],[1,17500]],                     // profit goal
+  profit:[[0,200],[.1,500],[.3,1600],[.6,5000],[1,12000]],                     // profit goal
   amProb:[[0,0],[.3,0],[.55,.3],[1,.9]],                                       // chance of a morning event
   midProb:[[0,0],[.4,0],[.65,.35],[1,.9]],                                     // chance of a midday event
   concert:[[0,14],[1,56]],closureDur:[[0,28],[1,50]]
