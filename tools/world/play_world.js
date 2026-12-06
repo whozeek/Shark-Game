@@ -13,7 +13,7 @@ const k0=+k0s,k1=k1s==null?k0:+k1s,BASE=process.env.BASE||'world';   // BASE=ct 
   for(let k=k0;k<=k1;k++){
     if(process.env.PAT)await p.evaluate(v=>{window.__pat=v},+process.env.PAT);
     const r=await p.evaluate(({k,strat,BASE})=>{
-      const R=window.__rhr,m=R.meta,G=R.G,i=BASE==='ct'?m.CT_DATA.districts[k].idx:m.WD.camp[k];
+      const R=window.__rhr,m=R.meta,G=R.G,i=m.WD.camp[k];
       R.loadLevel(i,{skipTut:true,free:null});document.getElementById('ov').hidden=true;G.modal=false;G.paused=false;
       const L=G.L,c=G.city,g=L.goals;if(window.__pat)L.patience*=window.__pat;
       // 1. stops: greedy cover of homes and works within 170 units

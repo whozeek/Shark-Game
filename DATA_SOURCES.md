@@ -93,17 +93,9 @@ node build.mjs          # bundles everything into rush-hour-routes.html
 
 ---
 
-## 6. Baked real map: Bridgeport (campaign levels "Black Rock (real map)" and "Downtown (real map)")
+## 6. Baked real map: Bridgeport (REMOVED)
 
-* **What is shipped:** one extract of OpenStreetMap data (via the OpenFreeMap zoom-14 vector tiles, planet build `20261101_080013_pt`, read 2026-11-07): a 6.0 x 5.0 km frame (12 x 10 sectors of 500 m) covering Black Rock, the harbour, downtown, the East Side and the North End edge. About **98.6 KB base64** (204 KB JSON, 74 KB deflated), embedded in `rush-hour-routes.html` between `REALMAP:BEGIN` and `REALMAP:END` as `RM_B64`. It works fully offline.
-* **Two start squares inside it:** the easy first level opens 1.5 km around Black Rock village on Fairfield Avenue (about 120 game nodes, no motorway); the harder later level opens downtown (about 270 nodes, I-95 and the Pequonnock River). Each level plays inside its own 7 x 7 sector window of the frame.
-* **Licence and credit:** a derived database of OpenStreetMap, so ODbL 1.0 with the notice "(c) OpenStreetMap contributors (ODbL)" and "OpenFreeMap (c) OpenMapTiles"; both are shown on the campaign screen and in the Guide. A readable copy is `tools/geo/real_bridgeport.json`.
-* **Contents (real vs reduced):** roads (motorway/trunk, primary/secondary, tertiary/minor; tunnels and service roads dropped; dual carriageways collapsed to one line; thinned per sector to a node budget: about 1,600 nodes in the whole frame, at most 940 per level); buildings: oriented rectangles (plus simplified polygons for about 440 large footprints), 4,465 of 58,727 footprints kept, heights from `render_height` where mapped and estimated otherwise; water, parks, grass and woods as polygons clipped per sector; named landmarks (clinic, college, arena, school) and neighbourhood names for naming sectors. The game enlarges building sizes for its wide roads.
-* **Rebuild:** `cd tools/geo/world && npm install pbf @mapbox/vector-tile && node bake_real.mjs <dir of v_<x>_<y>.pbf tiles x 4857-4862, y 6130-6135>` (set `STARTS` to change the start squares, `METRICS=1` to write window metrics) then `python3 tools/geo/inject_real.py`. 36 tile requests once, by hand, never at run time; the game fetches nothing for these levels.
-* **Growth beyond the baked frame:** not implemented; a level can grow only inside its 3.5 km window (49 sectors).
-
-
----
+The Connecticut campaign and its baked Bridgeport real map (levels "Black Rock (real map)" and "Downtown (real map)", the Census state outlines, the traced Bridgeport districts) were removed from the game on request. Level slots 23 to 40 remain as inert stubs so saved stars and level indices stay valid. The OpenStreetMap data is still used, and still credited, by the World explorer (live tiles and its own bundled sample, sections 1 to 5), and statistics measured from it inform the invented World campaign (section 7). The baking tools and data are kept under `tools/geo/` and in git history; `ASSETS.md` is the record of the removed Connecticut map data.
 
 ## 7. The invented world (World campaign, "Aldermere")
 
