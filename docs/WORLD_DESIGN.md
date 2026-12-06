@@ -92,6 +92,8 @@ The World campaign is a single city that grows. Clearing a district does not rel
 
 * `node tools/world/test_world.js`: layout, overlap, neighbours, byte-identical determinism, one decimal, gate matching, ramp monotone, level 1 tutorial easy, node budget.
 * `node tools/world/check_levels.js <game.html> k0 k1`: loads each level in headless Chromium, builds the surroundings, runs selfCheck, prints nodes, frame size against the layout tile, draw calls.
+* `node tools/world/test_merge.js <game.html> 8`: the growing city. Append-only ids after each of 8 merges, byte-identical merged graph on a rebuild, selfCheck 0 after every merge, stops, routes, buses and money survive, the connect goal, save and load of a 9 district city (second save equals the first).
+* `node tools/world/play_merge.js <game.html> 5`: plays the first stages as one growing city.
 * `node tools/world/play_world.js <game.html> one|scaled k0 k1`: plays a level with a scripted strategy through the game's own functions and prints delivered, gave up, profit, stars.
 
 ## Measured results (headless Chromium, software GL, so timings are pessimistic)
@@ -99,6 +101,33 @@ The World campaign is a single city that grows. Clearing a district does not rel
 * All 36 districts load, are connected, have a frame size equal to their layout tile, and selfCheck returns 0 (`check_levels.js`). Game node counts 73 (level 1) to 594 (capital); draw calls 63 to 148 (`__rhr.info()`); triangles 69k to 1.4M in the biggest late districts at full quality (saver mode on level 33: 63 calls, 520k triangles).
 * Scripted strategies (`play_world.js`): a single route with 3 buses clears level 1 (3 stars) and level 2 to 3; a bot that covers homes and workplaces and runs several routes clears levels 1, 3 and 6 and loses from level 10 on. That bot is far weaker than a person (stops are free for it, routes are naive chains), so levels 10 to 36 are **not verified winnable**; the ramp was eased once after the bot lost everything beyond level 3 (patience and demand were lowered, and the bot was not re-run on every level afterwards). Treat the late levels as untuned.
 * `regress_world.js`: World is the default mode; Connecticut and Classic still start; Metropolis stays at index 22; old levels still load with selfCheck 0; save and load of a world level is exact.
+
+## Growing city: measured numbers and scale strategy
+
+Headless Chromium with software GL, `__rhr.info()` after `fitCam` (the whole city in view), the highest and lowest of six frames (the shadow pass doubles the count on every second frame). Districts merged in layout order from Quay Row.
+
+| districts | nodes | homes | draw calls | triangles (no shadow pass / with) | view |
+|---|---|---|---|---|---|
+| 2 | 188 | 573 | 100 | 225k | 1200x760 |
+| 4 | 503 | 1574 | 103 | 260k | 1200x760 |
+| 6 | 1069 | 3263 | 111 to 151 | 497k / 876k | 1200x760 |
+| 9 | 1850 | 5276 | 157 | 1.29M | 1200x760 |
+| 2 | 188 | 573 | 89 | 152k | 390x780 (Saver) |
+| 4 | 503 | 1574 | 89 | 260k | 390x780 (Saver) |
+| 6 | 1069 | 3263 | 94 | 497k | 390x780 (Saver) |
+
+Before the building and tree LOD below, the same runs gave 407k (2), 667k to 1.2M (4), 1.9M to 3.7M (6) and 4.7M (9) triangles. The 9 district phone run is not measured (the screenshot timed out in software GL).
+
+What keeps it light:
+* **Edge keys** are `a*65536+b`, so a city may have up to 65,536 nodes (it was 4096).
+* **Build LOD.** From three merged districts the 3D city is built with the Saver look (plain boxes) whatever the graphics setting, with a third of the trees and the 20 triangle leaf blobs (`wdLodOn`, `build3D`). This took 6 districts from 1.9M to 0.5M triangles. The look of the first two districts is unchanged.
+* **Local trips.** In a merged city a rider's destination is the nearest of three random candidates, so trips stay mostly inside the neighbourhood and the long cross-city flows do not drown the network.
+* **One frame.** The merged city is a single tile of the 3D world; every district not yet merged is plain ground. The pathfinding caches are per network version, unchanged.
+* **The cap.** One live city may have at most 1700 street nodes on desktop (about 8 districts of this world) and 1100 on phones (touch screens or Saver graphics, 6 districts in this world order, tested by `test_cap.js`). At the cap, merging is refused with a message and the map offers "Your city is full. Found a new city in X": the old city is kept in the record (shown as a lighter green region), its buses stay with it, and a new city starts at the chosen district with the campaign's normal start. Nothing in a running city is dropped. The whole 36 district world is therefore several cities in a row, not one.
+* **Fleet.** The fleet limit of a World city grows by 12 buses for every merged district (30 for one).
+* **Merge time** (software GL, includes the first texture generation): 0.4 s to 1 s for graph, buildings and ground; 0.1 to 1 s for the 3D rebuild; the first time a new climate or season texture is needed it can take far longer in software canvas.
+
+Scripted play (`play_merge.js`, simple bot: greedy cover of the newest district, a connecting route, two buses per route, buses bought up to demand): districts 1 to 5 are cleared with 2 to 3 stars while all buses, stops, routes and the money carry over each merge (checked at each merge). The 6th district (Tannery Bend, 95 riders a day, 34 routes, 68 buses) is lost: 63% of riders delivered, game over. The ramp was not retuned in this round; the bot is far weaker than a person (no transfers, no frequency tuning, all stops free).
 
 ## Limits (stated plainly)
 

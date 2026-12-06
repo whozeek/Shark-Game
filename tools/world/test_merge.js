@@ -26,7 +26,7 @@ const [file,nS]=[process.argv[2],process.argv[3]||'8'];
     for(let n=1;n<=N;n++){
       const before=R.G.city,snap={nodes:before.nodes.map(x=>[x.id,x.x,x.y]),edges:before.edges.map(e=>[e.id,e.a,e.b]),stops:[...G.stops.keys()],buses:G.buses.map(x=>x.id),routes:G.routes.length,money:G.money,day:G.day};
       const nx=m.wdMergeable()[0];
-      const okm=m.wdMerge(nx);ok(okm,'merge '+nx+' refused');if(!okm)break;
+      const okm=m.wdMerge(nx,{force:true});ok(okm,'merge '+nx+' refused');if(!okm)break;
       document.getElementById('ov').hidden=true;G.modal=false;
       const c=G.city;
       ok(c.nodes.length>snap.nodes.length&&c.edges.length>snap.edges.length,'city did not grow at '+nx);

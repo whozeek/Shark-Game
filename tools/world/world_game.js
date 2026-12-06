@@ -4,9 +4,10 @@
    * the World campaign screen (showCampaignWD), the unlock rule (wdOpen) and the extra goals (routes, buses, stops) live here too */
 const WD={ready:false,base:-1,camp:[],idx:{},sel:-1,cache:new Map()};
 /* the growing city: WDM.list = the districts merged so far, in the order they were merged (the first one is where the campaign started) */
-const WDM={list:[],key:'',ff:null,mapKey:'',map:null};
+const WDM={list:[],done:[],key:'',ff:null,mapKey:'',map:null};
 try{const r=JSON.parse(localStorage.getItem('rhr.wdrun')||'[]');if(Array.isArray(r))WDM.list=r.filter(x=>typeof x==='string')}catch(e){}
-function wdRunSave(){try{localStorage.setItem('rhr.wdrun',JSON.stringify(WDM.list))}catch(e){}}
+try{const r=JSON.parse(localStorage.getItem('rhr.wdrun2')||'[]');if(Array.isArray(r))WDM.done=r.filter(x=>typeof x==='string')}catch(e){}
+function wdRunSave(){try{localStorage.setItem('rhr.wdrun',JSON.stringify(WDM.list));localStorage.setItem('rhr.wdrun2',JSON.stringify(WDM.done))}catch(e){}}
 function wdInit(){
   if(WD.ready)return WD;
   WD.lay=WG.layout(WORLD_DATA);WD.F=WG.features(WORLD_DATA,WD.lay);WD.G=WG.gates(WORLD_DATA,WD.lay,WD.F);WD.par=WG.parents(WD.lay);WD.ready=true;return WD;
@@ -66,15 +67,27 @@ function wdAppendOnly(g0,g1){
 /* districts that may be merged next: not yet merged, and next to a merged one (the neighbours that come earlier in the campaign) */
 function wdMergeable(){
   const W=wdInit(),out=[];if(!WDM.list.length)return out;
-  for(const d of WORLD_DATA.districts)if(!WDM.list.includes(d.id)&&W.par[d.id].some(p=>WDM.list.includes(p)))out.push(d.id);
+  for(const d of WORLD_DATA.districts)if(!WDM.list.includes(d.id)&&!WDM.done.includes(d.id)&&W.par[d.id].some(p=>WDM.list.includes(p)))out.push(d.id);
   return out;
 }
+/* size limit of ONE live city: the street graph of the merged districts may not pass this many nodes (measured: 6 districts about 1070 nodes, 9 districts 1850 nodes; see docs/WORLD_DESIGN.md).
+   Phones (touch screens, Saver graphics) stop at 1100, other devices at 1700. At the limit the player founds a NEW city in the next district; the old city stays in the record as built. */
+function wdCapNodes(){let phone=PROF.gfx==='saver';try{phone=phone||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)}catch(e){}return phone?1100:1700}
+function wdFull(id){const l=WDM.list.concat([id]);try{return ffGraph(wdMergedFF(l)).nodes.length>wdCapNodes()}catch(e){return false}}
+/* districts next to the city (or to a retired one) that can start a new city once this one is full */
+function wdFoundable(){
+  const W=wdInit(),out=[],own=WDM.list.concat(WDM.done);
+  for(const d of WORLD_DATA.districts)if(!own.includes(d.id)&&W.par[d.id].some(p=>own.includes(p)))out.push(d.id);
+  return out;
+}
+function wdNextMode(id){const m=wdMergeable();if(m.includes(id))return wdFull(id)?(wdFoundable().includes(id)?'found':null):'merge';return wdFoundable().includes(id)&&WDM.list.length&&m.every(x=>wdFull(x))?'found':null}
 const wdRunCur=()=>WDM.list.length?WD.idx[WDM.list[WDM.list.length-1]]:-1;
 /* the newest district's block of node ids in the merged graph */
 function wdBlock(){const g=ffGraph(G.L.ff);return g.wdOff?g.wdOff[g.wdOff.length-1]:{n0:0,n1:g.nodes.length,e0:0,e1:g.edges.length}}
 function wdSave(){try{if(!G.L.daily&&!G.L.weekly&&!G.over)localStorage.setItem(slotKey(PROF.slot||1),JSON.stringify(serialize()))}catch(e){}}
-function wdMerge(id){
+function wdMerge(id,o){
   const W=wdInit(),L0=G.L;if(!L0||!L0.wd||!G.city||WD.idx[id]==null)return false;
+  if(!(o&&o.force)&&WDM.list.length&&wdFull(id)){toast('Your city is as big as this device can draw smoothly. Found a new city instead.',4200);return false}
   if(!WDM.list.length||WDM.list[WDM.list.length-1]!==L0.wd)WDM.list=[L0.wd];
   if(WDM.list.includes(id))return false;
   const old=WDM.list.slice(),nl=old.concat([id]),i=WD.idx[id],camBefore={x:cam.x,y:cam.y,zoom:cam.zoom,yaw:cam.yaw,pitch:cam.pitch};
@@ -111,10 +124,11 @@ function wdLocalPick(list,orig){
   let b=null,bd=1e18;for(let k=0;k<3;k++){const c=list[Math.floor(rnd()*list.length)],d=(c.x-orig.x)*(c.x-orig.x)+(c.y-orig.y)*(c.y-orig.y);if(d<bd){bd=d;b=c}}
   return b;
 }
+const wdLodOn=city=>!!(G.L&&G.L.wd&&WDM.list.length>=3&&WDM.list[WDM.list.length-1]===G.L.wd);
 /* start (or restart) the World campaign: the first district alone */
 function wdStartFresh(){
   const st=getStars();try{for(const i of WD.camp)delete st[i];localStorage.setItem('rhr.stars',JSON.stringify(st))}catch(e){}
-  WDM.list=[WORLD_DATA.districts[0].id];wdRunSave();
+  WDM.list=[WORLD_DATA.districts[0].id];WDM.done=[];wdRunSave();
 }
 function wdLevel(d,k,n){
   const R=WG.ramp(k,n,d),cy=WORLD_DATA.cities[d.city];
@@ -137,9 +151,9 @@ const wdDef=i=>WORLD_DATA.districts[LEVELS[i].wdK];
 /* a district is open when it is the first one, already cleared, or a neighbour of a cleared district (the neighbours that came earlier in the campaign) */
 function wdOpen(i){
   const L=LEVELS[i];if(!L||!L.wd)return false;
-  if(WDM.list.includes(L.wd))return true;
+  if(WDM.list.includes(L.wd)||WDM.done.includes(L.wd))return true;
   if(!WDM.list.length)return L.wdK===0;
-  return((getStars()[wdRunCur()])||0)>=1&&wdMergeable().includes(L.wd);
+  return((getStars()[wdRunCur()])||0)>=1&&!!wdNextMode(L.wd);
 }
 /* extra goals: a district may also require routes, buses or stops. They do not add stars; a missed requirement means the district is not cleared. */
 function wdExtraGoals(g){
@@ -248,10 +262,10 @@ function wdSvg(){
   // contiguous regions: one block per district, coloured by city; locked districts are dimmed
   lay.list.forEach(t=>{
     const d=WORLD_DATA.districts[t.k],i=WD.camp[t.k],cy=WORLD_DATA.cities[d.city],done=(st[i]||0)>=1,open=wdOpen(i),isCur=i===cur;
-    const own=WDM.list.includes(d.id),mg=!own&&open,fill=own?'#1f9d8a':mg?mixHex(cy.color,'#ffffff',.2):mixHex(cy.color,'#aab2b6',.55);
+    const own=WDM.list.includes(d.id),old=WDM.done.includes(d.id),mg=!own&&!old&&open,fill=own?'#1f9d8a':old?'#6fb7aa':mg?mixHex(cy.color,'#ffffff',.2):mixHex(cy.color,'#aab2b6',.55);
     let g='<g class="wmt" data-i="'+i+'" tabindex="0" role="button" aria-label="'+esc(d.name+', '+cy.name+(own?', part of your city':open?', can be merged next':', locked')+(isCur?', selected':''))+'"><title>'+esc(open?d.name:'District '+(t.k+1)+' (locked)')+'</title>';
     g+='<rect x="'+t.ax+'" y="'+t.ay+'" width="'+t.w+'" height="'+t.h+'" fill="'+fill+'" stroke="'+(own?'#1f9d8a':'#fff')+'" stroke-width="34" stroke-linejoin="round" rx="40"'+(mg?' stroke-dasharray="120 80"':'')+'/>';
-    g+='<text x="'+(t.ax+t.w/2)+'" y="'+(t.ay+t.h/2+110)+'" font-size="'+(nar?380:330)+'" font-weight="800" text-anchor="middle" fill="'+(open?'#14202a':'#5d6a73')+'" opacity="'+(open?.85:.7)+'" style="paint-order:stroke" stroke="#fff" stroke-width="50" font-family="Outfit,Arial,sans-serif">'+(own?(i===wdRunCur()?'▶':'✓'):open?(t.k+1):'🔒')+'</text>';
+    g+='<text x="'+(t.ax+t.w/2)+'" y="'+(t.ay+t.h/2+110)+'" font-size="'+(nar?380:330)+'" font-weight="800" text-anchor="middle" fill="'+(open?'#14202a':'#5d6a73')+'" opacity="'+(open?.85:.7)+'" style="paint-order:stroke" stroke="#fff" stroke-width="50" font-family="Outfit,Arial,sans-serif">'+(own?(i===wdRunCur()?'▶':'✓'):old?'✓':open?(t.k+1):'🔒')+'</text>';
     g+='</g>';h+=g;
   });
   // the sea, lakes and rivers of the world (the same polygons the 3D districts are cut from)
@@ -277,6 +291,7 @@ function wdBtn(i){
   const own=WDM.list.includes(LEVELS[i].wd),open=wdOpen(i),n=wdDef(i).name;
   if(!WDM.list.length)return{t:i===WD_CAMP[0]?'Start in '+n:'Locked',dis:i!==WD_CAMP[0]};
   if(own)return{t:G.L&&G.L.wd?'Back to your city':'Continue your city',dis:false};
+  if(open&&wdNextMode(LEVELS[i].wd)==='found')return{t:'Your city is full. Found a new city in '+n,dis:false};
   if(open)return{t:'Merge '+n+' into your city',dis:false};
   const cur=wdRunCur();return{t:((getStars()[cur]||0)>=1&&WDM.list.length)?'Not next to your city':'Clear '+wdDef(cur).name+' first',dis:true};
 }
@@ -289,7 +304,9 @@ function wdGo(i){
     const d=readSave();if(d&&d.wdm&&d.wdm.join()===WDM.list.join()){hideOv();loadSave();return}
     startLevel(wdRunCur());return;
   }
+  if(WDM.done.includes(L.wd)){toast('That district belongs to a city you built earlier.');return}
   if(!wdOpen(i))return;
+  if(wdNextMode(L.wd)==='found'){WDM.done=WDM.done.concat(WDM.list);WDM.list=[L.wd];wdRunSave();startLevel(i);return}
   if(G.L&&G.L.wd&&G.city&&WDM.list[WDM.list.length-1]===G.L.wd){wdMerge(L.wd);return}
   // no running game for this city (menu): load the saved city first, then merge
   const d=readSave();if(d&&d.wdm&&d.wdm.join()===WDM.list.join()){hideOv();loadSave();wdMerge(L.wd)}
@@ -305,7 +322,7 @@ function showCampaignWD(){
     '<p class="sub">'+(done?'You connected every district of Aldermere. Replay any of them, or go to Free Play.':esc(WORLD_DATA.tagline)+' Clear a district, then merge a neighbour into your growing city: every bus and route carries on.')+'</p>'+
     '<div class="lv" id="wdcard" style="min-height:0;border-color:var(--accent)">'+wdCard(sel)+'</div>'+
     '<button class="btn ok full" id="wdplay" data-act="wdgo" data-i="'+sel+'" style="margin:12px 0 0"'+(wdBtn(sel).dis?' disabled':'')+'>'+esc(wdBtn(sel).t)+'</button>'+
-    '<p class="sub" style="margin:10px 0 0">'+(WDM.list.length?'Your city: '+WDM.list.length+' of '+n+' districts, '+cleared+' cleared. Buses: '+(G.L&&G.L.wd&&G.buses?G.buses.length:'-'):'Not started')+'</p>'+
+    '<p class="sub" style="margin:10px 0 0">'+(WDM.list.length?'Your city: '+WDM.list.length+' districts'+(WDM.done.length?' (and '+WDM.done.length+' in earlier cities)':'')+', '+cleared+' of '+n+' cleared. Size limit of one city on this device: about '+wdCapNodes()+' street junctions. Buses: '+(G.L&&G.L.wd&&G.buses?G.buses.length:'-'):'Not started')+'</p>'+
     wdSvg()+
     '<p id="wmcap" class="sub" aria-live="polite" style="text-align:center;margin:6px 0 0;min-height:36px;font-size:13px">Tap or hover a district to read about it. Your city is the green region; dashed districts next to it can be merged once you have cleared the current one; dimmed ones are locked.</p>'+
     '<div class="trail">'+trail+'</div>'+

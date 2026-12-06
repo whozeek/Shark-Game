@@ -19,7 +19,7 @@ const [file,stagesS]=[process.argv[2],process.argv[3]||'5'];
       if(s>0){
         // merge the next district: everything must persist
         const ids=G.buses.map(x=>x.id).join(),stops=[...G.stops.keys()].join(),rt=G.routes.length,money=G.money;
-        const nx=m.wdMergeable()[0],ok=m.wdMerge(nx);
+        const nx=m.wdMergeable()[0],ok=m.wdMerge(nx,{force:true});
         if(!ok)return{s,fail:'merge refused'};
         document.getElementById('ov').hidden=true;G.modal=false;G.paused=false;
         pre={busesKept:G.buses.map(x=>x.id).join()===ids,stopsKept:[...G.stops.keys()].join()===stops,routesKept:G.routes.length===rt,moneyBefore:Math.round(money),moneyAfter:Math.round(G.money),sc:m.selfCheck()};

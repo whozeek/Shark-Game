@@ -14,7 +14,7 @@ const file=process.argv[2];let fail=0;const ok=(c,m)=>{console.log(c?'ok  ':'FAI
   for(const sel of['[data-act=free]','[data-act=geo]','[data-act=metro]','[data-act=challenges]','[data-act=guide]'])ok(!!(await p.$(sel)),'home menu has '+sel);
   await p.click('[data-act=newgame]');await p.waitForTimeout(1500);
   ok(await p.evaluate(()=>/Quay Row/.test(document.querySelector('#wdcard').textContent)),'campaign screen shows Quay Row');
-  await p.click('[data-act=level]');await p.waitForTimeout(6000);
+  await p.click('[data-act=wdgo]');await p.waitForTimeout(6000);
   ok(await p.evaluate(()=>window.__rhr.G.L.wd==='pennywick-quay'),'first level button starts Quay Row');
   ok(await p.evaluate(()=>!!window.__rhr.meta.worldOn()),'world renderer on for a world level');
   // modes
@@ -31,6 +31,12 @@ const file=process.argv[2];let fail=0;const ok=(c,m)=>{console.log(c?'ok  ':'FAI
   const idx=await p.evaluate(()=>{const R=window.__rhr,m=R.meta;return{metro:m.metro.idx,base:m.WD.base,len:R.meta.LEVELS.length,name22:m.LEVELS[22].name}});
   ok(idx.metro===22&&idx.base>idx.metro,'METRO_IDX stays 22, world levels appended after it (base '+idx.base+', '+idx.len+' levels)');
   for(const i of[0,3,7,13,22,m_ct()]){const r=await p.evaluate(i=>{const R=window.__rhr;R.loadLevel(i,{skipTut:true});document.getElementById('ov').hidden=true;R.G.modal=false;return{name:R.G.L.name,sc:R.meta.selfCheck(),n:R.G.city.nodes.length}},i);ok(r.sc===0&&r.n>10,'old level '+i+' loads ('+r.name+', '+r.n+' nodes, selfCheck '+r.sc+')')}
+  // classic expansion invariants: days pass on a classic level, the map grows, ids stay valid
+  const ex=await p.evaluate(()=>{const R=window.__rhr,m=R.meta,G=R.G;R.loadLevel(3,{skipTut:true});document.getElementById('ov').hidden=true;G.modal=false;
+    const id=G.city.nodes.filter(n=>n.adj.length>1)[0].id;R.addStop(id,true);const n0=G.city.nodes.length;let sc=0;
+    for(let d=0;d<4;d++){R.fn.nextDay();document.getElementById('ov').hidden=true;G.modal=false;sc+=m.selfCheck()}
+    return{n0,n1:G.city.nodes.length,sc,stop:G.stops.has(id),edge:!!m.edgeBetween&&0}});
+  ok(ex.sc===0&&ex.stop&&ex.n1>=ex.n0,'classic level: 4 days of expansion keep selfCheck 0 and the stop ('+ex.n0+' -> '+ex.n1+' nodes)');
   // save / load exactness on a world level with a network
   const sv=await p.evaluate(()=>{const R=window.__rhr,m=R.meta;R.loadLevel(m.WD.camp[2],{skipTut:true});document.getElementById('ov').hidden=true;R.G.modal=false;
     const c=R.G.city,ids=c.nodes.filter(n=>n.adj.length>1).slice(0,40).filter((n,i)=>i%8===0).map(n=>n.id);ids.forEach(id=>R.addStop(id,true));const rt=R.newRoute(ids);R.addBus(rt,true);
