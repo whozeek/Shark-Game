@@ -1,0 +1,45 @@
+# Graphics audit and improvements
+
+Scope: rendering code only in `rush-hour-routes.html`. Screenshots live in the audit scratch folder (`shots/`), prefix `cb_` = before, `cn_` = after, 1200x760 and 390x780 (`m41_*`).
+
+## Flaws found
+
+1. Far and locked districts: roads and water rendered nearly black. Cause: triangles wound downward in the double-sided vertex-coloured ground mesh (normals fixed up), so they were lit from below (`cb_l41_zout`, `cb_l45_zout`, `cb_l52_zout`, `cb_l59_zout`).
+2. Far water too dark and flat; hard shore edge; far roads with no centre line; no fade at free borders of the playable town; locked districts same saturation as playable ones.
+3. Terrain close-up: flat colour grass, visible tiling-free but featureless (`cb_l41_bldg`).
+4. Generic houses all look the same (box + roof) (`cb_l41_bldg`).
+5. Bridges: bare ribbons, no parapets (`cb_l41_junc`).
+6. Cars: no contact shadow, appear to float (`cb_l41_junc`, `cb_l41_saver_close`).
+7. Buses: no bumpers or mirrors (`cb_l41_bus`).
+8. Night windows too dim (`cb_l41_night`); water foam static.
+
+## Changes
+
+- Winding fix loop in wStageGround (the main bug), lighter far roads with centre lines, brighter far water, smooth shore blend, fringe gradient at free borders, 30% desaturation for locked districts, subtle noise on terrain/ground materials, close-up micro-detail in the ground shader.
+- House block variety (plinth, shutters, porch or canopy), bridge fascia/parapets, bus bumpers and wing mirrors, instanced car contact shadows (one draw call), brighter window emissive, foam opacity pulse.
+- Extras (house, bridge, bus, car shadow, centre lines) are skipped in saver mode. Existing materials are reused so draw calls do not grow.
+
+## Performance (forced render, `__rhr.info()`; calls are noisy by about 5 percent)
+
+| Scene | Base calls / tris | New calls / tris |
+|---|---|---|
+| L41 standard | 128 / 225.8k | 128 / 242.4k (+7.4%) |
+| L41 saver | 66 / 76.1k | 66 / 76.1k |
+| L22 standard | 114 / 123.8k | 114 / 127.6k (+3.1%) |
+| L39 standard | 168 / 136.0k | 112 / 145.4k (+6.9%) |
+| L0 standard | 144 / 230.5k | 150 / 234.6k (+1.8%) |
+| L45 standard | 447 / 940.6k | 129 / 942.5k (+0.2%) |
+| Saver (all) | within noise | tris within 0.1% |
+
+The base call count for L45/L39 varied between runs (the world scenery job queue was at a different stage); geometry and texture counts are unchanged (+-1). No texture above 1024, no new per-frame allocations.
+
+## Verification
+
+- Syntax check passed.
+- All 77 levels load with selfCheck 0, no page errors or three.js warnings (large maps one per browser); saver sample (0, 22, 39, 41, 45, 59, 63) also clean.
+- Tutorial flow on level 1: 2 stops, 1 route, 1 bus, 6 riders delivered in standard and saver, no errors.
+
+## Not fixed / weak
+
+- Real-map survey fog (design choice), bus route-number sign texture (would add a draw call per bus), sky stars, tree variety, remaining shoreline banding on some coasts.
+- Untested: real phone GPU performance (all numbers are from software rendering).
