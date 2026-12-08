@@ -8848,7 +8848,7 @@ function build3D0(city){
       });
       if(!k)continue;
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);
-      const mt=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:.9,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+      const mt=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,opacity:.9,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
       const m=new THREE.Mesh(geo,mt);m.renderOrder=2;m.userData.keep=true;sg.add(m);
     }
     g.add(sg);T.streetG=sg;
@@ -8960,7 +8960,7 @@ function syncRoutes0(){
     if(hi&&!T.flow){const segs=[],cum=[0];for(let k=0;k+1<all.length;k+=2){const a=all[k],b=all[k+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push([a,b,l]);cum.push(cum[cum.length-1]+l)}
       const total=cum[cum.length-1];
       if(total>60){const n=Math.min(70,Math.floor(total/38)),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([-3,0,-2.8,3.4,0,0,-3,0,2.8],3));geo.setIndex([0,2,1]);
-        const im=new THREE.InstancedMesh(geo,basic('#ffffff',{transparent:true,opacity:.92,depthWrite:false,side:THREE.DoubleSide}),n);im.frustumCulled=false;im.renderOrder=7;im.userData.keep=true;T.routeG.add(im);T.flow={im,segs,cum,total,n}}}
+        const im=new THREE.InstancedMesh(geo,basic('#ffffff',{transparent:true,opacity:.92,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}),n);im.frustumCulled=false;im.renderOrder=7;im.userData.keep=true;T.routeG.add(im);T.flow={im,segs,cum,total,n}}}
     if((hi||ui.shape===r.id)&&r.via){for(const k in r.via)for(const id of r.via[k]){const nd=G.city.nodes[id],w=new THREE.Mesh(T.gDisc,basic('#ffffff'));w.scale.setScalar(7.5);w.position.set(nd.x,1.1,nd.y);w.renderOrder=6;T.routeG.add(w);const w2=new THREE.Mesh(T.gRing,basic(r.color));w2.scale.setScalar(10);w2.position.set(nd.x,1.2,nd.y);w2.renderOrder=7;T.routeG.add(w2)}}
   }
 }

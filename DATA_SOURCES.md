@@ -11,7 +11,7 @@ Checked 2026-11-07 from the build container. For each source: what I could read 
 | Natural Earth 1:50m (via `world-atlas` 2.0.2 and `nvkelso/natural-earth-vector`) | globe: countries, coast, populated places | public domain (Natural Earth); `world-atlas` ISC | "Natural Earth (public domain)" |
 | `pbf`, `@mapbox/vector-tile` | decoding vector tiles | BSD-3-Clause | listed in the Credits panel |
 | `topojson-client` | globe geometry | ISC | listed in the Credits panel |
-| three.js | rendering | MIT | already credited |
+| three.js r187 (core + EffectComposer, RenderPass, ShaderPass, UnrealBloomPass add-ons, bundled with esbuild into the game file, see `tools/three_r187/`) | rendering | MIT, copyright 2010-2026 three.js authors (the licence banner is kept at the end of the bundled script) | already credited |
 
 Not used, on purpose: Google Maps / Google Earth (forbidden by the brief), OSM tile servers (`tile.openstreetmap.org`, policy forbids app-backend use), the public Overpass API (manual says app backends should use extracts; rate limits, 429s), Open-Meteo elevation (CC BY 4.0 but free only for non-commercial use and rate limited), anything needing an account, key or billing.
 
