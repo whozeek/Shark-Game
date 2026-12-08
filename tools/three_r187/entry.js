@@ -11,4 +11,7 @@ import {CopyShader} from 'three/examples/jsm/shaders/CopyShader.js';
 import {LuminosityHighPassShader} from 'three/examples/jsm/shaders/LuminosityHighPassShader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 const X=Object.assign({},T,{EffectComposer,RenderPass,ShaderPass,UnrealBloomPass,OutputPass,GTAOPass,SMAAPass,CopyShader,LuminosityHighPassShader,RoomEnvironment});
+// The game (and the globe explorer) keep their own colour pipeline: colours are given in sRGB and converted by hand (lin()), textures are tagged
+// colorSpace=sRGB where needed, and the final 'fin' pass writes the sRGB output. So three's automatic colour conversion stays off, which is r128 behaviour.
+T.ColorManagement.enabled=false;
 window.THREE=X;

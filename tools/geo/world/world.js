@@ -6,7 +6,7 @@ export function createWorld(env) {
   const THREE = window.THREE;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .5, 7000);
   const SKY = 0xbcd8ee; scene.background = new THREE.Color(SKY);
-  const hemi = new THREE.HemisphereLight(0xdfeeff, 0x8a8f6a, .62), sun = new THREE.DirectionalLight(0xfff3dd, .42); sun.position.set(-.5, 1, .45); scene.add(hemi, sun);
+  const hemi = new THREE.HemisphereLight(0xdfeeff, 0x8a8f6a, .62 * Math.PI), sun = new THREE.DirectionalLight(0xfff3dd, .42 * Math.PI); sun.position.set(-.5, 1, .45); scene.add(hemi, sun);
   const root = new THREE.Group(); root.name = 'geoRoot'; scene.add(root); GW.root = root;
   const P = { x: 0, y: 0, z: 0, yaw: 0, v: 0, mode: 'walk', camYaw: 0, camPitch: .32, camDist: 7, flyAlt: 350 };
   const keys = {}, joy = { x: 0, y: 0 };

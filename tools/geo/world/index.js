@@ -131,6 +131,7 @@ function ensureRenderer() {
   try {
     renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !saver(), powerPreference: 'low-power', alpha: false });
   } catch (e) { renderer = null; $('#geoSel').innerHTML = '<b>3D graphics are not available</b> in this browser, so the globe cannot be drawn. You can still use the Go to box and the lists, but the explorer needs WebGL.'; return false }
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // the explorer has always drawn raw (un-encoded) colours: keep it that way under r187's colour management
   renderer.setClearColor(0x050b18, 1);
   const env = { labels: $('#geoLabels'), saver, rm, w: 1, h: 1 };
   globe = createGlobe(env); globe._env = env;

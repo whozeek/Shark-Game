@@ -56,7 +56,7 @@ export function createGlobe(env) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, .01, 50);
   const view = { lat: 30, lon: -40, d: 3.6 }, vel = { lat: 0, lon: 0, d: 0 }; let sel = null, anim = null;
   const wrap = env.labels; wrap.innerHTML = '';
-  scene.add(new THREE.AmbientLight(0xffffff, .62)); const sun = new THREE.DirectionalLight(0xffffff, .62); scene.add(sun); scene.add(sun.target);
+  scene.add(new THREE.AmbientLight(0xffffff, .62 * Math.PI)); const sun = new THREE.DirectionalLight(0xffffff, .62 * Math.PI); scene.add(sun); scene.add(sun.target);
   const tw = env.saver() ? 2048 : 4096, tex = new THREE.CanvasTexture(drawTexture(tw, tw / 2)); tex.anisotropy = 4;
   const seg = env.saver() ? [64, 40] : [112, 72];
   const earth = new THREE.Mesh(new THREE.SphereGeometry(1, seg[0], seg[1]), new THREE.MeshLambertMaterial({ map: tex })); earth.name = 'earth'; scene.add(earth);
