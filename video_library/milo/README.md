@@ -1,3 +1,3 @@
-# Milo videos (Brickington)
+# Milo videos
 
-Finished Milo videos go in this folder. None have been added yet. The full list of videos is in `../README.md`.
+Each Milo video has its own folder here with four versions (YouTube and vertical, full and 60 seconds). The full list with download links is in `../VIDEO_LIST.md`.
