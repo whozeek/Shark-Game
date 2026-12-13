@@ -6052,14 +6052,14 @@ function routeTap(n){
   if(!st){const ns=addStop(n.id);if(!ns)return;ns.popT=performance.now()}
   r.stops.push(n.id);recalcRoute(r);r._grow=performance.now();fx.ring(n.x,n.y,r.color,34);snd('pop');haptic(10);netChanged();
 }
-/* Quick route: one tap builds a sensible route. Uses stops that have no route yet (busiest first, chained nearest-to-nearest, up to 4); if there are fewer than 2 it places new stops by the homes and workplaces that nothing serves yet. */
+/* Quick route: one tap builds a sensible route. Uses stops that have no route yet (busiest first, chained nearest-to-nearest, up to 3); if there are fewer than 2 it places new stops by the homes and workplaces that nothing serves yet. */
 function quickRoute(){
   if(!G.city||G.over||G.modal)return;
   if(G.routes.length>=maxRoutes()){toast('Maximum of '+maxRoutes()+' routes.');return}
   const N=G.city.nodes,near=(list,skip)=>{let best=null,bd=1e9;for(const o of list){if(nearDist([...G.stops.values()],o.x,o.y)<95)continue;for(const n of N){if(!n.alive||n.noStop||G.stops.has(n.id)||(skip&&skip.includes(n.id)))continue;const d=Math.hypot(n.x-o.x,n.y-o.y);if(d<bd){bd=d;best=n}}}return best};
   let free=[...G.stops.values()].filter(st=>!routesAt(st.id).length).sort((a,b)=>b.waiters.length-a.waiters.length);
   pushUndo();
-  const ids=free.slice(0,4).map(s=>s.id);
+  const ids=free.slice(0,3).map(s=>s.id);
   if(ids.length<2){
     const placed=[];
     for(const list of[G.city.homes,G.city.works]){if(ids.length+placed.length>=2)break;const n=near(list,placed.map(x=>x.id));if(n){const st=addStop(n.id);if(!st)return;st.popT=performance.now();placed.push(n)}}
