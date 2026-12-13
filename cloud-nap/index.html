@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Nap</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2140; font-family: system-ui, sans-serif; }
+  #sky { display: none; }
+  #view { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  #ui { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px;
+        background: rgba(10, 14, 30, .35); padding: 6px; border-radius: 999px; backdrop-filter: blur(8px); }
+  #ui button { border: 0; border-radius: 999px; padding: 8px 14px; font: 500 13px system-ui, sans-serif;
+               color: #e9ecff; background: transparent; cursor: pointer; }
+  #ui button.on { background: rgba(255, 255, 255, .18); }
+  #msg { position: fixed; inset: 0; display: grid; place-items: center; color: #cfd6ff; font-size: 15px;
+         text-align: center; padding: 24px; pointer-events: none; }
+  #credit { position: fixed; right: 12px; bottom: 8px; font-size: 11px; color: rgba(255,255,255,.45); }
+  #credit a { color: inherit; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="view"></canvas>
+<div id="msg">Drifting off…</div>
+<div id="ui">
+  <button data-light="gold">Golden hour</button>
+  <button data-light="dawn">Dawn</button>
+  <button data-light="moon">Moonlight</button>
+</div>
+<div id="credit">Clouds rendered with <a href="https://github.com/lovisdotio/cloud-lab" target="_blank" rel="noopener">Cloud Lab</a> by Lovis Odin</div>
+
+<script type="module">
+// Cloud Lab is loaded from its GitHub repository at runtime, not copied here.
+// Pin a commit so the cloud (and the sleeper's spot on it) never shifts.
+const ENGINE_REV = 'f248776f42401642afb877dee238faee870b957b';
+const params = new URLSearchParams(location.search);
+const engineURL = params.get('engine') ?? `https://cdn.jsdelivr.net/gh/lovisdotio/cloud-lab@${ENGINE_REV}/engine/index.mjs`;
+
+const msg = document.getElementById('msg');
+let engine;
+try { engine = await import(engineURL); }
+catch (e) { msg.textContent = 'Could not load the cloud renderer. Check your connection and reload.'; throw e; }
+const { createCloudRenderer, scene, frame } = engine;
+
+const skyCanvas = document.getElementById('sky');
+const view = document.getElementById('view');
+const ctx = view.getContext('2d');
+const front = document.createElement('canvas');
+const fctx = front.getContext('2d');
+
+let renderer;
+try { renderer = await createCloudRenderer(skyCanvas); }
+catch (e) { msg.textContent = e.message; throw e; }
+
+// ---- scene ---------------------------------------------------------------
+const CLOUD = 'cumulus', SEED = 18;
+// Where he lies, in the cloud's kilometre space (Y up), and how long he is.
+const BED = { at: [3.67, 0.80, 0], length: 2.1 };
+
+// Per-light tint for the sleeper so he sits in the same light as the cloud.
+const looks = {
+  gold: { shade: [70, 52, 58], rim: 'rgba(255, 196, 130, .95)', cap: [168, 52, 60], skin: [196, 140, 112], pj: [62, 92, 150], zz: 'rgba(255, 238, 214, ' },
+  dawn: { shade: [96, 80, 108], rim: 'rgba(255, 190, 170, .9)', cap: [178, 72, 92], skin: [210, 160, 146], pj: [88, 112, 170], zz: 'rgba(255, 236, 240, ' },
+  moon: { shade: [18, 26, 48], rim: 'rgba(170, 200, 255, .85)', cap: [70, 40, 70], skin: [90, 92, 118], pj: [36, 52, 94], zz: 'rgba(214, 228, 255, ' },
+};
+let light = looks[params.get('light')] ? params.get('light') : 'moon';
+const state = scene({ cloud: CLOUD, lighting: light, seed: SEED, wind: 0.5, lift: 0.4, swirl: 0.25, shear: 0.2 });
+
+function setLight(id) {
+  light = id;
+  const { bearing, elevation } = engine.lighting[id];
+  Object.assign(state, { lighting: id, bearing, elevation });
+  document.querySelectorAll('#ui button').forEach(b => b.classList.toggle('on', b.dataset.light === id));
+}
+document.querySelectorAll('#ui button').forEach(b => b.onclick = () => setLight(b.dataset.light));
+setLight(light);
+
+// ---- sizing --------------------------------------------------------------
+let camera, W, H, scale;
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr);
+  view.width = front.width = W; view.height = front.height = H;
+  // Render the volume a little under display size; it is soft anyway.
+  scale = Math.min(1, 1100 / Math.max(innerWidth, innerHeight)) * Math.min(dpr, 1.25);
+  skyCanvas.width = Math.round(innerWidth * scale);
+  skyCanvas.height = Math.round(innerHeight * scale);
+  camera = frame(CLOUD, innerWidth / innerHeight);
+}
+addEventListener('resize', resize);
+resize();
+
+// Same camera model as Cloud Lab's trace.glsl, so a world point lands on the right pixel.
+function project(p) {
+  const { position: e, yaw, pitch, fov } = camera;
+  const f = [Math.sin(yaw), 0, Math.cos(yaw)];
+  const right = [f[2], 0, -f[0]];
+  const up = [-f[0] * Math.sin(pitch), Math.cos(pitch), -f[2] * Math.sin(pitch)];
+  const fwd = [f[0] * Math.cos(pitch), Math.sin(pitch), f[2] * Math.cos(pitch)];
+  const d = p.map((v, i) => v - e[i]);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const z = dot(d, fwd), t = Math.tan(fov * Math.PI / 360);
+  const ux = dot(d, right) / (z * t), uy = dot(d, up) / (z * t);
+  return { x: (ux * H + W) / 2, y: H - (uy * H + H) / 2, px: H / (2 * z * t) }; // px = pixels per km
+}
+
+// ---- the sleeper -----------------------------------------------------------
+const rgb = (c, k = 1) => `rgb(${c.map(v => Math.round(v * k)).join(',')})`;
+
+// Drawn in a local frame: 200 units long, head at left, y = 0 is the cloud's surface.
+function sleeper(g, t, look) {
+  const breath = Math.sin(t * 1.5) * 0.5 + 0.5;
+  g.lineCap = g.lineJoin = 'round';
+
+  // far leg, straight
+  g.strokeStyle = rgb(look.pj, .72); g.lineWidth = 17;
+  g.beginPath(); g.moveTo(8, -12); g.lineTo(52, -9); g.lineTo(88, -8); g.stroke();
+  g.fillStyle = rgb(look.skin, .8); g.beginPath(); g.ellipse(96, -10, 6, 9, .2, 0, 7); g.fill();
+
+  // near leg, knee up
+  g.strokeStyle = rgb(look.pj); g.lineWidth = 18;
+  g.beginPath(); g.moveTo(8, -14); g.quadraticCurveTo(30, -26, 44, -36); g.quadraticCurveTo(62, -22, 80, -12); g.stroke();
+  g.fillStyle = rgb(look.skin); g.beginPath(); g.ellipse(88, -14, 6, 10, .35, 0, 7); g.fill();
+
+  // torso, breathing
+  g.save();
+  g.translate(-28, -4); g.scale(1, 1 + breath * 0.06);
+  g.fillStyle = rgb(look.pj);
+  g.beginPath();
+  g.moveTo(-42, 0); g.bezierCurveTo(-46, -26, -24, -34, 0, -32);
+  g.bezierCurveTo(24, -31, 40, -24, 42, -10); g.lineTo(42, 0); g.closePath(); g.fill();
+  // pyjama stripes
+  g.strokeStyle = rgb(look.pj, 1.35); g.lineWidth = 3; g.globalAlpha = .55;
+  for (const x of [-26, -10, 6, 22]) { g.beginPath(); g.moveTo(x, -31); g.lineTo(x + 1, 0); g.stroke(); }
+  g.globalAlpha = 1;
+  g.restore();
+
+  // arm resting on the belly
+  g.strokeStyle = rgb(look.pj, .9); g.lineWidth = 12;
+  g.beginPath(); g.moveTo(-52, -26); g.quadraticCurveTo(-34, -40 - breath * 2, -12, -36 - breath * 2); g.stroke();
+  g.fillStyle = rgb(look.skin); g.beginPath(); g.arc(-8, -36 - breath * 2, 6.5, 0, 7); g.fill();
+
+  // head
+  g.fillStyle = rgb(look.skin);
+  g.beginPath(); g.arc(-80, -20, 16, 0, 7); g.fill();
+  g.fillStyle = rgb(look.skin, .85); g.beginPath(); g.ellipse(-76, -17, 4, 5, 0, 0, 7); g.fill();
+  // closed eye, nose, smile
+  g.strokeStyle = rgb(look.shade, .9); g.lineWidth = 1.6;
+  g.beginPath(); g.moveTo(-90, -28); g.quadraticCurveTo(-86, -24, -82, -28); g.stroke();
+  g.beginPath(); g.moveTo(-93, -22); g.quadraticCurveTo(-98, -18, -93, -16); g.stroke();
+  g.beginPath(); g.moveTo(-92, -10); g.quadraticCurveTo(-88, -8, -84, -11); g.stroke();
+
+  // nightcap, its tip lolling over the pillow
+  const sway = Math.sin(t * .9) * .08;
+  g.fillStyle = rgb(look.cap);
+  g.beginPath(); g.moveTo(-96, -26); g.quadraticCurveTo(-86, -48, -64, -32); g.closePath(); g.fill();
+  g.save(); g.translate(-80, -42); g.rotate(-.5 + sway);
+  g.beginPath(); g.moveTo(-10, 4); g.quadraticCurveTo(-26, -6, -36, 10); g.quadraticCurveTo(-24, 2, 8, 10); g.closePath(); g.fill();
+  g.fillStyle = 'rgb(236,232,226)'; g.beginPath(); g.arc(-37, 12, 5, 0, 7); g.fill();
+  g.restore();
+  g.strokeStyle = 'rgb(236,232,226)'; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(-98, -25); g.quadraticCurveTo(-82, -36, -63, -31); g.stroke();
+}
+
+// Light him like the cloud: darken toward the shadow side, warm rim toward the sun.
+function lightSleeper(g, look, sunRight) {
+  g.globalCompositeOperation = 'source-atop';
+  const shade = g.createLinearGradient(sunRight ? -110 : 110, -40, sunRight ? 110 : -110, 0);
+  shade.addColorStop(0, `rgba(${look.shade.join(',')}, .62)`);
+  shade.addColorStop(.6, `rgba(${look.shade.join(',')}, .25)`);
+  shade.addColorStop(1, `rgba(${look.shade.join(',')}, 0)`);
+  g.fillStyle = shade; g.fillRect(-120, -70, 240, 80);
+  const rim = g.createLinearGradient(0, -60, 0, 0);
+  rim.addColorStop(0, look.rim); rim.addColorStop(.35, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'source-atop';
+  g.globalAlpha = .55; g.fillStyle = rim; g.fillRect(-120, -70, 240, 80); g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
+const body = document.createElement('canvas');
+const bctx = body.getContext('2d');
+
+function drawZ(g, x, y, s, t, look) {
+  for (let i = 0; i < 3; i++) {
+    const k = ((t * .16 + i / 3) % 1);
+    const a = Math.sin(k * Math.PI) * .9;
+    g.save();
+    g.translate(x + k * 60 * s + Math.sin(k * 6 + i) * 6 * s, y - k * 95 * s);
+    g.rotate(-.2 + k * .4);
+    g.font = `700 ${Math.round((20 + i * 7) * s * (0.8 + k * .6))}px ui-rounded, "Trebuchet MS", sans-serif`;
+    g.fillStyle = look.zz + a + ')';
+    g.shadowColor = look.zz + (a * .8) + ')'; g.shadowBlur = 10 * s;
+    g.fillText(i === 2 ? 'Z' : 'z', 0, 0);
+    g.restore();
+  }
+}
+
+// ---- loop ----------------------------------------------------------------
+let start = performance.now(), first = true;
+function tick(now) {
+  const t = (now - start) / 1000;
+  renderer.draw(state, camera, t, { quality: 1 });
+  if (first) { msg.remove(); first = false; }
+
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(skyCanvas, 0, 0, W, H);
+
+  const look = looks[light];
+  const bob = Math.sin(t * .5) * .012;                        // the whole cloud breathes a little
+  const p = project([BED.at[0], BED.at[1] + bob, BED.at[2]]);
+  const s = (BED.length * p.px) / 200;                         // local units -> pixels
+
+  // draw him on his own layer so lighting only touches him
+  const bw = Math.ceil(260 * s), bh = Math.ceil(140 * s);
+  body.width = bw; body.height = bh;
+  bctx.setTransform(s, 0, 0, s, bw / 2, bh * .72);
+  sleeper(bctx, t, look);
+  const sunRight = engine.lighting[light].bearing > 0;
+  lightSleeper(bctx, look, sunRight);
+  ctx.drawImage(body, p.x - bw / 2, p.y - bh * .72);
+
+  // tuck him in: redraw the cloud over his lower half through a soft mask
+  fctx.globalCompositeOperation = 'source-over';
+  fctx.clearRect(0, 0, W, H);
+  fctx.drawImage(skyCanvas, 0, 0, W, H);
+  fctx.globalCompositeOperation = 'destination-in';
+  // feathered on every side: opaque below his back, fading out by his chest and past head and feet
+  fctx.save();
+  fctx.translate(p.x, p.y + 30 * s); fctx.scale(1, 50 / 150);
+  const tuck = fctx.createRadialGradient(0, 0, 0, 0, 0, 150 * s);
+  tuck.addColorStop(0, 'rgba(0,0,0,1)'); tuck.addColorStop(.5, 'rgba(0,0,0,1)');
+  tuck.addColorStop(.75, 'rgba(0,0,0,.55)'); tuck.addColorStop(1, 'rgba(0,0,0,0)');
+  fctx.fillStyle = tuck; fctx.fillRect(-150 * s, -150 * s, 300 * s, 300 * s);
+  fctx.restore();
+  ctx.drawImage(front, 0, 0);
+
+  drawZ(ctx, p.x - 70 * s, p.y - 52 * s, s, t, look);
+
+  if (params.has('debug')) { ctx.fillStyle = 'red'; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
