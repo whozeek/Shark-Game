@@ -976,6 +976,131 @@
     [0.0, { y: -17, lean: -4, nod: -6, las: 110, lae: 20, ras: 80, rae: 30, lls: 20, llk: 30, rls: -20, rlk: 20 }],
     [1.0, { y: -17.4, lean: 4, nod: 4, las: 80, lae: 30, ras: 115, rae: 20, lls: -15, llk: 20, rls: 25, rlk: 35 }]
   ]});
+
+  /* ================= each outfit's own reaction to a piece landing near him, and its own way of shaking off a hit ================= */
+
+  // Party: dodges the landing with a spin-and-point dance move.
+  def('o_party_dodge', { dur: 1.0, face: 'happy', keys: [
+    k(0.0, { x: -3, lean: -14, nod: -10, las: 40, lae: 80, ras: 160, rae: 6, lfx: -6, rfx: 0 }),
+    k(0.25, { x: -2, y: -15.6, lean: 8, nod: 10, las: 90, lae: 60, ras: 40, rae: 100 }),
+    k(0.5, { x: -1, lean: -8, nod: -14, las: 20, lae: 70, ras: 165, rae: 4, lfx: -5, rfx: 3 }),
+    k(0.75, { x: 0, y: -16, lean: 6, las: 120, lae: 40, ras: 60, rae: 90 }),
+    k(1.0, {})
+  ]});
+  // Party: shrugs a hit off with a little shoulder shimmy.
+  def('o_party_after', { dur: 1.2, face: 'happy', keys: [
+    k(0.0, { y: -17.6, las: 30, lae: 80, ras: 30, rae: 80, nod: -6 }),
+    k(0.2, { y: -16.4, las: 10, lae: 40, ras: 10, rae: 40, lean: -4 }),
+    k(0.4, { y: -17.6, las: 30, lae: 80, ras: 30, rae: 80, lean: 4 }),
+    k(0.6, { y: -16.4, las: 10, lae: 40, ras: 10, rae: 40, lean: -4 }),
+    k(0.85, { las: 100, lae: 30, ras: 100, rae: 30, nod: -10 }),
+    k(1.2, {})
+  ]});
+  // Hard Hat: crouches by the new block and knocks on it, checking it's sound.
+  def('o_hardhat_land', { dur: 1.4, keys: [
+    k(0.0, { y: -12, lean: 30, nod: 14, ras: 70, rae: 40, las: 10, lae: 30, lfx: -5, rfx: 5 }),
+    k(0.25, { y: -12, lean: 32, nod: 16, ras: 80, rae: 60 }),
+    k(0.4, { y: -12, lean: 32, nod: 16, ras: 70, rae: 30 }),
+    k(0.55, { y: -12, lean: 32, nod: 16, ras: 80, rae: 60 }),
+    k(0.7, { y: -12, lean: 32, nod: 16, ras: 70, rae: 30 }),
+    k(1.0, { lean: 0, nod: -4, ras: 70, rae: 100, las: 0, face: 'happy' }),
+    k(1.4, { face: 'normal' })
+  ]});
+  // Hard Hat: taps his helmet, checks for a dent, carries on.
+  def('o_hardhat_after', { dur: 1.3, mode: { ra: 'ik' }, keys: [
+    k(0.0, { rhx: 2, rhy: -46, nod: -6 }),
+    k(0.2, { rhx: 2, rhy: -44, nod: -2 }),
+    k(0.4, { rhx: 2, rhy: -46, nod: -6 }),
+    k(0.6, { rhx: 2, rhy: -44, nod: -2 }),
+    k(0.9, { rhx: 9, rhy: -30, nod: 4, face: 'happy' }),
+    k(1.3, { rhx: 3, rhy: -17, face: 'normal' })
+  ]});
+  // Ninja: a guard-block, then a slow ready stance.
+  def('o_ninja_land', { dur: 1.1, face: 'grit', keys: [
+    k(0.0, { x: -2, y: -14, lean: -6, nod: -4, las: 120, lae: 100, ras: 90, rae: 110, lfx: -7, rfx: 4 }),
+    k(0.3, { x: -2, y: -13.6, lean: -4, nod: -4, las: 125, lae: 105, ras: 95, rae: 115 }),
+    k(0.7, { x: -1, y: -13, lean: 4, nod: 0, las: 60, lae: 100, ras: 110, rae: 10, lfx: -7, rfx: 6 }),
+    k(1.1, { face: 'normal' })
+  ]});
+  // Ninja: shrugs it off with a crisp bow and a dust-off of the shoulder.
+  def('o_ninja_after', { dur: 1.2, mode: { ra: 'ik' }, keys: [
+    k(0.0, { rhx: -2, rhy: -33, nod: 8 }),
+    k(0.2, { rhx: 1, rhy: -33, nod: 8 }),
+    k(0.35, { rhx: -2, rhy: -33, nod: 8 }),
+    k(0.7, { lean: 24, nod: 20, rhx: 4, rhy: -26 }),
+    k(1.0, { lean: 3, nod: 0, rhx: 3, rhy: -17 }),
+    k(1.2, {})
+  ]});
+  // Diver: holds his nose and ducks, like jumping into the deep end.
+  def('o_diver_land', { dur: 1.1, face: 'strain', mode: { ra: 'ik' }, keys: [
+    k(0.0, { y: -15, lean: 4, nod: 6, rhx: 5, rhy: -38, las: 160, lae: 6 }),
+    k(0.3, { y: -11, lean: 12, nod: 14, rhx: 5, rhy: -32, las: 170, lae: 4, lfx: -4, rfx: 4 }),
+    k(0.7, { y: -11, lean: 12, nod: 14, rhx: 5, rhy: -32, las: 170, lae: 4 }),
+    k(1.1, { rhx: 3, rhy: -17, face: 'normal' })
+  ]});
+  // Diver: shakes himself off like he just came out of the water.
+  def('o_diver_after', { dur: 1.1, keys: [
+    k(0.0, { x: -1, lean: -8, nod: -10, las: 40, lae: 20, ras: 30, rae: 20 }),
+    k(0.12, { x: 1, lean: 8, nod: 10, las: 20, lae: 30, ras: 50, rae: 30 }),
+    k(0.24, { x: -1, lean: -8, nod: -10, las: 50, lae: 20, ras: 20, rae: 20 }),
+    k(0.36, { x: 1, lean: 8, nod: 10, las: 20, lae: 30, ras: 50, rae: 30 }),
+    k(0.6, { lean: 0, nod: -6, las: 70, lae: 90, ras: 70, rae: 90, face: 'happy' }),
+    k(1.1, { face: 'normal' })
+  ]});
+  // Fire: hose up, sprays the dust cloud where it landed.
+  def('o_fire_land', { dur: 1.3, face: 'grit', mode: { la: 'ik', ra: 'ik' }, bend: { la: -1, ra: -1 }, keys: [
+    k(0.0, { x: -1, lean: -4, lhx: 6, lhy: -24, rhx: 13, rhy: -26, lfx: -6, rfx: 3 }),
+    k(0.3, { x: -1, lean: -6, lhx: 6, lhy: -26, rhx: 13, rhy: -30 }),
+    k(0.6, { x: -1, lean: -2, lhx: 6, lhy: -22, rhx: 13, rhy: -22 }),
+    k(0.9, { x: -1, lean: -6, lhx: 6, lhy: -26, rhx: 13, rhy: -30 }),
+    k(1.3, { x: 0, lhx: -3, lhy: -17, rhx: 3, rhy: -17, face: 'normal' })
+  ]});
+  // Fire: pats himself down, like he's putting out a spark.
+  def('o_fire_after', { dur: 1.3, mode: { la: 'ik', ra: 'ik' }, bend: { la: 1, ra: 1 }, keys: [
+    k(0.0, { nod: 14, lhx: 2, lhy: -30, rhx: 4, rhy: -24 }),
+    k(0.15, { nod: 14, lhx: 3, lhy: -25, rhx: 3, rhy: -31 }),
+    k(0.3, { nod: 16, lhx: 2, lhy: -20, rhx: 4, rhy: -26 }),
+    k(0.45, { nod: 16, lhx: 3, lhy: -27, rhx: 3, rhy: -20 }),
+    k(0.6, { nod: 18, lhx: 2, lhy: -16, rhx: 4, rhy: -15 }),
+    k(0.9, { nod: -4, lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18 }),
+    k(1.3, { lhx: -3, lhy: -17, rhx: 3, rhy: -17 })
+  ]});
+  // King: indignant: hands on hips, nose in the air, foot tapping.
+  def('o_crown_land', { dur: 1.4, face: 'angry', mode: { la: 'ik', ra: 'ik' }, bend: { la: 1, ra: -1 }, keys: [
+    k(0.0, { lean: -10, nod: -22, lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18 }),
+    k(0.25, { lean: -10, nod: -22, lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18, rfy: -3 }),
+    k(0.4, { lean: -10, nod: -22, lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18, rfy: 0 }),
+    k(0.55, { lean: -10, nod: -22, lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18, rfy: -3 }),
+    k(0.7, { lean: -10, nod: -22, lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18, rfy: 0 }),
+    k(1.4, { lhx: -3, lhy: -17, rhx: 3, rhy: -17, face: 'normal' })
+  ]});
+  // King: straightens his crown with both hands and brushes off his robe.
+  def('o_crown_after', { dur: 1.4, mode: { la: 'ik', ra: 'ik' }, bend: { la: 1, ra: -1 }, keys: [
+    k(0.0, { nod: -6, lhx: -4, lhy: -50, rhx: 6, rhy: -50 }),
+    k(0.2, { nod: -2, lhx: -3, lhy: -49, rhx: 7, rhy: -51 }),
+    k(0.4, { nod: -8, lhx: -5, lhy: -51, rhx: 5, rhy: -49 }),
+    k(0.7, { nod: 10, lean: 6, lhx: 3, lhy: -26, rhx: 5, rhy: -18 }),
+    k(0.9, { nod: 10, lean: 6, lhx: 4, lhy: -20, rhx: 5, rhy: -24 }),
+    k(1.1, { nod: -18, lean: -6, lhx: -3, lhy: -17, rhx: 3, rhy: -17, face: 'happy' }),
+    k(1.4, { face: 'normal' })
+  ]});
+  // Astronaut: a slow-motion floaty duck, arms drifting up.
+  def('o_astro_land', { dur: 1.6, face: 'scared', keys: [
+    k(0.0, { y: -16, lean: -6, nod: -10, las: 80, lae: 30, ras: 70, rae: 30 }),
+    k(0.5, { y: -13, lean: 8, nod: 10, las: 130, lae: 20, ras: 120, rae: 30, lfx: -5, rfx: 5 }),
+    k(1.0, { y: -13.5, lean: 6, nod: 8, las: 140, lae: 20, ras: 130, rae: 25 }),
+    k(1.6, { y: -17.2, las: 50, lae: 30, ras: 40, rae: 30, face: 'normal' })
+  ]});
+  // Astronaut: taps his helmet glass, checks his air gauge, thumbs up.
+  def('o_astro_after', { dur: 1.5, mode: { ra: 'ik', la: 'ik' }, bend: { la: 1 }, keys: [
+    k(0.0, { rhx: 9, rhy: -40, lhx: -3, lhy: -17 }),
+    k(0.15, { rhx: 8, rhy: -40, nod: -2 }),
+    k(0.3, { rhx: 9, rhy: -40 }),
+    k(0.6, { rhx: 3, rhy: -17, lhx: 4, lhy: -29, nod: 18 }),
+    k(0.95, { rhx: 3, rhy: -17, lhx: 4, lhy: -29, nod: 18 }),
+    k(1.15, { rhx: 9, rhy: -31, lhx: -3, lhy: -17, nod: -4, face: 'happy' }),
+    k(1.5, { rhx: 3, rhy: -17, face: 'normal' })
+  ]});
 })();
 </script>
 <script>
@@ -1448,6 +1573,169 @@
     [0.5, { y: -27, lean: -4, nod: -10, las: 140, lae: 15, ras: 160, rae: 10, lls: -20, llk: 10, rls: -25, rlk: 10 }],
     [0.7, { y: -15, lean: 8, nod: 2, las: 40, lae: 30, ras: 30, rae: 30, lls: 5, llk: 30, rls: -5, rlk: 30 }],
     [0.9, { y: -16.8, lean: 3, nod: 0, las: 6, lae: 12, ras: -6, rae: 16, lls: 0, llk: 6, rls: 0, rlk: 6 }]
+  ]});
+})();
+</script>
+<script>
+/* motions-pp3.js - moving with the pieces (prefix pp3_).
+ * Same channel/keyframe format as motions.js (origin = feet on the ground, y down, facing +x).
+ * Turning, hopping up small steps, stepping off ledges, hard landings, resting mid-climb,
+ * leaning on and lounging around the blocks, reacting to each kind of piece landing nearby,
+ * and more impacts and aftermaths.
+ */
+(function () {
+  'use strict';
+  var def = window.StickMotions && window.StickMotions.define;
+  if (!def) return;
+  var STAND = { x: 0, y: -16.8, lean: 3, nod: 0, las: 6, lae: 12, ras: -6, rae: 16, lfx: -3, lfy: 0, rfx: 3, rfy: 0 };
+  function k(t, o) { var r = {}; for (var n in STAND) r[n] = STAND[n]; for (n in o) r[n] = o[n]; return [t, r]; }
+
+  /* ------------------------------------------------------------ GETTING AROUND */
+
+  // turn: a quick pivot, arms tucked, feet together, then he's facing the new way.
+  def('pp3_turn', { dur: 0.24, keys: [
+    k(0.0, { lean: -4, las: 20, lae: 60, ras: 10, rae: 60, lfx: -1, rfx: 1 }),
+    k(0.12, { y: -17.4, lean: 0, nod: -4, las: 25, lae: 80, ras: 25, rae: 80, lfx: 0, lfy: -1.5, rfx: 0.5 }),
+    k(0.24, { lean: 6, las: 15, lae: 30, ras: -10, rae: 25 })
+  ]});
+  // hopUp: a light little hop for a one-block step: knees up, arms swinging forward.
+  def('pp3_hopUp', { dur: 0.3, mode: { ll: 'fk', rl: 'fk' }, keys: [
+    [0.0, { y: -17, lean: 14, nod: -6, las: 80, lae: 30, ras: 60, rae: 30, lls: 40, llk: 70, rls: 15, rlk: 40 }],
+    [0.15, { y: -16.5, lean: 10, nod: -4, las: 110, lae: 20, ras: 90, rae: 20, lls: 70, llk: 110, rls: 40, rlk: 80 }],
+    [0.3, { y: -16.8, lean: 6, nod: 0, las: 60, lae: 30, ras: 40, rae: 30, lls: 30, llk: 50, rls: 10, rlk: 30 }]
+  ]});
+  // dropDown: stepping off a ledge on purpose: one leg reaching down, arms up for balance.
+  def('pp3_dropDown', { dur: 0.4, loop: true, mode: { ll: 'fk', rl: 'fk' }, keys: [
+    [0.0, { y: -17, lean: -4, nod: 10, las: 110, lae: 20, ras: 95, rae: 25, lls: 10, llk: 5, rls: 50, rlk: 70 }],
+    [0.2, { y: -17.2, lean: -6, nod: 12, las: 120, lae: 15, ras: 100, rae: 20, lls: 8, llk: 8, rls: 55, rlk: 75 }]
+  ]});
+  // landHard: a big drop: deep squat, one hand slapping the ground, then up.
+  def('pp3_landHard', { dur: 0.6, mode: { ra: 'ik' }, keys: [
+    k(0.0, { y: -8, lean: 40, nod: 10, las: -20, lae: 30, rhx: 10, rhy: -1, lfx: -6, rfx: 6 }),
+    k(0.25, { y: -9, lean: 36, nod: 4, las: -10, lae: 30, rhx: 10, rhy: -1 }),
+    k(0.6, { rhx: 3, rhy: -17 })
+  ]});
+  // climbRest: halfway up a face, he hangs on one hand and shakes the other arm out.
+  def('pp3_climbRest', { dur: 0.9, loop: true, face: 'strain', mode: { ra: 'ik' }, keys: [
+    k(0.0, { x: -2.5, y: -15.5, lean: 8, nod: -10, rhx: 7, rhy: -40, las: -30, lae: 10, lfx: 6.5, lfy: -8, rfx: 6.5, rfy: 0 }),
+    k(0.15, { las: -50, lae: 30 }),
+    k(0.3, { las: -20, lae: 5 }),
+    k(0.45, { las: -55, lae: 35, nod: -4 }),
+    k(0.6, { las: -25, lae: 10 })
+  ]});
+
+  /* ------------------------------------------------------------ HANGING AROUND THE BLOCKS */
+
+  // leanWall: shoulder against the block face in front of him, ankles crossed, arms folded.
+  def('pp3_leanWall', { dur: 3.0, loop: true, mode: { la: 'ik', ra: 'ik' }, bend: { la: 1, ra: 1 }, keys: [
+    k(0.0, { x: 1.5, y: -16.6, lean: 14, nod: -4, lhx: 6, lhy: -27, rhx: 3, rhy: -29, lfx: -4, rfx: -1 }),
+    k(1.5, { x: 1.5, y: -16.9, lean: 13, nod: 2, lhx: 6, lhy: -27.5, rhx: 3, rhy: -29.5 })
+  ]});
+  // sitEdge: sitting on the edge of a ledge, legs dangling over and swinging.
+  def('pp3_sitEdge', { dur: 1.6, loop: true, mode: { ll: 'fk', rl: 'fk' }, keys: [
+    [0.0, { x: 2, y: -2, lean: 4, nod: 10, las: -30, lae: 20, ras: -25, rae: 20, lls: 40, llk: 50, rls: 25, rlk: 20 }],
+    [0.8, { x: 2, y: -2, lean: 6, nod: 14, las: -30, lae: 20, ras: -25, rae: 20, lls: 20, llk: 20, rls: 45, rlk: 55 }]
+  ]});
+  // lounge: lying back on a long flat block, hands behind his head, one knee up.
+  def('pp3_lounge', { dur: 3.0, loop: true, mode: { ll: 'fk', rl: 'fk', la: 'ik', ra: 'ik' }, bend: { la: -1, ra: -1 }, keys: [
+    [0.0, { x: -8, y: -3, lean: -84, nod: -6, lhx: -24, lhy: -6, rhx: -23, rhy: -5, lls: 95, llk: 5, rls: 140, rlk: 120 }],
+    [1.5, { x: -8, y: -3.4, lean: -83, nod: -2, lhx: -24, lhy: -6, rhx: -23, rhy: -5.5, lls: 95, llk: 5, rls: 138, rlk: 115 }]
+  ]});
+  // stompTest: bounces on a fresh block to see if it holds. Seems sturdy.
+  def('pp3_stompTest', { dur: 1.0, keys: [
+    k(0.0, { nod: 18, lean: 8 }),
+    k(0.15, { y: -18.5, nod: 16, rfy: -5 }),
+    k(0.25, { y: -15.8, nod: 20, rfy: 0 }),
+    k(0.4, { y: -18.5, nod: 16, rfy: -5 }),
+    k(0.5, { y: -15.8, nod: 20, rfy: 0 }),
+    k(0.75, { nod: -4, las: 50, lae: 100, ras: 60, rae: 100, face: 'happy' }),
+    k(1.0, { face: 'normal' })
+  ]});
+
+  /* ------------------------------------------------------------ A PIECE LANDS NEAR HIM: ONE REACTION PER SHAPE */
+
+  // I: a long one: jumps back from it, arms up. Whoa, long one!
+  def('pp3_jumpBack', { dur: 0.7, face: 'scared', keys: [
+    k(0.0, { lean: -10, nod: -8, las: 120, lae: 30, ras: 100, rae: 40 }),
+    k(0.15, { x: -4, y: -24, lean: -16, nod: -14, las: 160, lae: 10, ras: 150, rae: 15, lfx: -6, lfy: -5, rfx: -1, rfy: -7 }),
+    k(0.35, { x: -6, y: -16, lean: -6, nod: -4, las: 100, lae: 30, ras: 80, rae: 40, lfx: -8, lfy: 0, rfx: -3, rfy: 0 }),
+    k(0.7, { x: 0, face: 'normal' })
+  ]});
+  // O: a heavy THUD: claps his hands over his ears, wincing.
+  def('pp3_coverEars', { dur: 0.9, face: 'strain', mode: { la: 'ik', ra: 'ik' }, bend: { la: 1, ra: -1 }, keys: [
+    k(0.0, { y: -15.5, lean: 10, nod: 14, lhx: -3, lhy: -42, rhx: 5, rhy: -42 }),
+    k(0.45, { y: -16, lean: 8, nod: 10, lhx: -3, lhy: -42.5, rhx: 5, rhy: -42.5 }),
+    k(0.9, { lhx: -3, lhy: -17, rhx: 3, rhy: -17, face: 'normal' })
+  ]});
+  // T: points at it accusingly, leaning in.
+  def('pp3_pointAt', { dur: 1.0, face: 'angry', keys: [
+    k(0.0, { lean: 10, nod: 4, ras: 90, rae: 0, las: -20, lae: 20 }),
+    k(0.2, { lean: 14, nod: 8, ras: 95, rae: 0 }),
+    k(0.35, { lean: 10, nod: 2, ras: 85, rae: 5 }),
+    k(0.5, { lean: 14, nod: 8, ras: 95, rae: 0 }),
+    k(1.0, { face: 'normal' })
+  ]});
+  // S and Z: sways out of the way of its zigzag, like a limbo.
+  def('pp3_sway', { dur: 0.9, face: 'scared', keys: [
+    k(0.0, { lean: -20, nod: -14, las: 130, lae: 20, ras: 60, rae: 40, lfx: -2, rfx: 5 }),
+    k(0.3, { lean: -30, nod: -20, las: 150, lae: 10, ras: 40, rae: 50, y: -15 }),
+    k(0.6, { lean: -10, nod: -6, las: 60, lae: 30, ras: 20, rae: 30 }),
+    k(0.9, { face: 'normal' })
+  ]});
+  // J and L: hand on his chin, inspecting the hook it made.
+  def('pp3_inspect', { dur: 1.4, mode: { ra: 'ik', la: 'ik' }, bend: { la: 1 }, keys: [
+    k(0.0, { lean: 8, nod: 6, rhx: 5, rhy: -36, lhx: 3, lhy: -27 }),
+    k(0.5, { lean: 12, nod: 12, rhx: 5.5, rhy: -36.5, lhx: 3, lhy: -27 }),
+    k(0.9, { lean: 6, nod: 2, rhx: 5, rhy: -36, lhx: 3, lhy: -27 }),
+    k(1.4, { rhx: 3, rhy: -17, lhx: -3, lhy: -17 })
+  ]});
+  // shieldHead: a piece hovers right over him: hands over his head, peeking up.
+  def('pp3_shieldHead', { dur: 1.0, loop: true, face: 'scared', mode: { la: 'ik', ra: 'ik' }, bend: { la: 1, ra: -1 }, keys: [
+    k(0.0, { y: -15.5, lean: 6, nod: -18, lhx: -4, lhy: -50, rhx: 6, rhy: -50 }),
+    k(0.5, { y: -15.2, lean: 8, nod: -24, lhx: -4, lhy: -49, rhx: 6, rhy: -49 })
+  ]});
+
+  /* ------------------------------------------------------------ MORE IMPACTS AND AFTERMATHS */
+
+  // blownBack: a heavy block to the chest knocks him onto his backside, sliding.
+  def('pp3_blownBack', { dur: 1.3, face: 'scared', mode: { ll: 'fk', rl: 'fk' }, keys: [
+    [0.0, { x: 0, y: -16.8, lean: -10, nod: -10, las: 60, lae: 30, ras: 70, rae: 30, lls: 0, llk: 6, rls: 0, rlk: 6 }],
+    [0.15, { x: -4, y: -12, lean: -40, nod: -20, las: 120, lae: 20, ras: 130, rae: 20, lls: 50, llk: 20, rls: 70, rlk: 30 }],
+    [0.35, { x: -5, y: -3.2, lean: -20, nod: 0, las: -40, lae: 10, ras: -35, rae: 15, lls: 85, llk: 10, rls: 90, rlk: 15, face: 'dizzy' }],
+    [0.9, { x: -5, y: -3.2, lean: -12, nod: 10, las: -40, lae: 10, ras: -35, rae: 15, lls: 82, llk: 14, rls: 86, rlk: 10 }],
+    [1.3, { x: -3, y: -8, lean: 30, nod: 6, las: 10, lae: 20, ras: 15, rae: 20, lls: 40, llk: 60, rls: 30, rlk: 50, face: 'strain' }]
+  ]});
+  // seeStars: poked in the head by a point: wobbles in a little circle, seeing stars.
+  def('pp3_seeStars', { dur: 1.4, face: 'dizzy', keys: [
+    k(0.0, { x: -1.5, lean: -10, nod: -12, las: 40, lae: 30, ras: 50, rae: 30 }),
+    k(0.35, { x: 1.5, lean: 8, nod: 12, las: 60, lae: 30, ras: 30, rae: 40, lfx: -1, rfx: 5 }),
+    k(0.7, { x: -1.5, lean: -8, nod: -10, las: 30, lae: 40, ras: 60, rae: 30, lfx: -5, rfx: 1 }),
+    k(1.05, { x: 1, lean: 6, nod: 8 }),
+    k(1.4, { face: 'normal' })
+  ]});
+  // doubleOver: winded by a hit to the gut: folds over, hands on his stomach.
+  def('pp3_doubleOver', { dur: 1.3, face: 'strain', mode: { la: 'ik', ra: 'ik' }, bend: { la: 1, ra: 1 }, keys: [
+    k(0.0, { y: -15, lean: 50, nod: 10, lhx: 6, lhy: -20, rhx: 7, rhy: -19, lfx: -4, rfx: 4 }),
+    k(0.6, { y: -15.3, lean: 46, nod: 6, lhx: 6, lhy: -20.5, rhx: 7, rhy: -19.5 }),
+    k(1.3, { lhx: -3, lhy: -17, rhx: 3, rhy: -17 })
+  ]});
+  // shakeHead: shakes his head hard to clear it.
+  def('pp3_shakeHead', { dur: 0.9, keys: [
+    k(0.0, { nod: -10, lean: -6, x: -1 }), k(0.12, { nod: 12, lean: 8, x: 1 }), k(0.24, { nod: -12, lean: -8, x: -1 }),
+    k(0.36, { nod: 10, lean: 6, x: 1 }), k(0.5, { nod: -6, lean: -3 }), k(0.9, {})
+  ]});
+  // rubJaw: works his jaw side to side with his hand.
+  def('pp3_rubJaw', { dur: 1.2, face: 'strain', mode: { ra: 'ik' }, keys: [
+    k(0.0, { rhx: 7, rhy: -36, nod: 6 }), k(0.3, { rhx: 7.5, rhy: -35, nod: 10 }), k(0.6, { rhx: 6.5, rhy: -36.5, nod: 4 }),
+    k(0.9, { rhx: 7.5, rhy: -35 }), k(1.2, { rhx: 3, rhy: -17, nod: 0 })
+  ]});
+  // crackBack: hands on hips, twists until his back cracks.
+  def('pp3_crackBack', { dur: 1.2, mode: { la: 'ik', ra: 'ik' }, bend: { la: 1, ra: -1 }, keys: [
+    k(0.0, { lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18 }),
+    k(0.35, { lean: -18, nod: -16, lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18 }),
+    k(0.6, { lean: 16, nod: 8, lhx: -5.5, lhy: -18, rhx: 5.5, rhy: -18, face: 'strain' }),
+    k(0.9, { lean: 2, nod: -2, face: 'happy' }),
+    k(1.2, { lhx: -3, lhy: -17, rhx: 3, rhy: -17, face: 'normal' })
   ]});
 })();
 </script>
@@ -2259,6 +2547,7 @@
 
     S.shake = Math.min(12, S.shake + 1.5 + (hard ? dist * 0.3 : 0) + n * 3);
     eachClimber((C, i) => knock(cells, hard, dist, n, ridingAll[i]));
+    eachClimber((C, i) => pieceLandReact(cells, t, n, ridingAll[i]));
     lockDust(cells, hard);
     S.thump = Math.min(1.4, S.thump + (hard ? 0.7 + dist * 0.03 : 0.4));
     sfx(n ? 'clear' + n : (hard ? 'slam' : 'lock'));
@@ -2278,7 +2567,7 @@
   function toAir() {
     const C = S.climber;
     C.alert = null; C.pp = null;
-    if (C.state !== 'air') { C.fallFrom = C.y; C.airT = 0; }
+    if (C.state !== 'air') { C.fallFrom = C.y; C.airT = 0; C.stepOff = C.state === 'ground' && C.vy >= 0 ? C.t : null; C.smallHop = false; }
     C.state = 'air'; C.anchor = null;
   }
   function letGo(why) {
@@ -2786,7 +3075,9 @@
       say(C.y >= BH - 1 ? pick(SAY.ground) : pick(SAY.small), 1.5); sfx('thud');
     } else {
       C.state = 'ground'; C.landT = fall > CELL ? 0.2 : 0.08; C.vx *= 0.3;
+      if (fall > 2 * CELL && Math.random() < 0.7) { startPP('pp3_landHard'); C.landT = 0; if (C.sayT <= 0 && Math.random() < 0.4) say(pick(MOVE_SAY.hardLand), 1.2); }
     }
+    C.stepOff = null; C.smallHop = false;
     C.tumble = false; C.spin = 0;
     nearLanded();
     windRideCheck();
@@ -2841,7 +3132,7 @@
         }
         if (C.crouchT > 0) {
           C.crouchT -= dt; C.vx *= 0.8;
-          if (C.crouchT <= 0) { toAir(); C.vy = -C.jumpV; C.vx = C.jumpVx; C.wantGrab = true; sfx('jump'); animSquash(-0.3); if (Math.random() < 0.7) grunt('hup'); }
+          if (C.crouchT <= 0) { toAir(); C.stepOff = null; C.smallHop = C.jumpV < Math.sqrt(2 * G * 52); C.vy = -C.jumpV; C.vx = C.jumpVx; C.wantGrab = true; sfx('jump'); animSquash(-0.3); if (Math.random() < 0.7) grunt('hup'); }
           break;
         }
         if (C.landT > 0) C.landT -= dt;
@@ -2937,6 +3228,13 @@
         const faceX = f > 0 ? cf * CELL : (cf + 1) * CELL;
         C.x = faceX - f * 7;
         C.grit = Math.min(10, C.grit + dt * 0.5);
+        // a long climb: hang on one hand and shake the other arm out for a moment
+        if (C.restUntil && C.t < C.restUntil) break;
+        if (C.grit > 1.5 && (!C.restUntil || C.t - C.restUntil > 4) && Math.random() < dt * 0.35) {
+          C.restUntil = C.t + 0.9;
+          if (C.sayT <= 0 && Math.random() < 0.5) say(outfitLine(C, 'climbSay', MOVE_SAY.climb), 1.2);
+          break;
+        }
         const ny = C.y - (26 + 3 * (S.level - 1) + C.grit) * climbGrip() * dt;
         if (!boxFree(C.x, ny)) {
           const bc = C.digging && blockingCell(C.x, ny);
@@ -5069,7 +5367,7 @@
                    pp_kipUp: 1.0, pp_stomp: 0.9, pp_rubHead: 1.2, pp_huff: 1.6, pp_kickBlock: 1.8, pp_flail: 1.3, pp_tantrum: 2.2 };
   function startPP(name, o = {}) {
     const C = S.climber;
-    C.pp = { name, t0: C.t, until: C.t + (o.dur || PP_DUR[name] || 1), slide: !!o.slide, then: o.then || null };
+    C.pp = { name, t0: C.t, until: C.t + (o.dur || PP_DUR[name] || M.duration(name) || 1), slide: !!o.slide, then: o.then || null };
   }
   // runs in the ground state; true while the move holds him in place
   function ppTick(dt) {
@@ -5092,7 +5390,10 @@
     if ((C.idleT || 0) > 5) m.push('pp_tapFoot', 'pp_sit', 'pp_sit');
     if (idleOnGround(C) && Math.random() < 0.35) startPP(pick(['pp_scratch', 'pp_stretch', 'pp_scratch']));
     moreMood(C, m);
-    return pick(m);
+    const mood = pick(m);
+    if (MOOD_SAY[mood] && C.sayT <= 0 && Math.random() < 0.45)
+      say(mood === 'pp3_leanWall' ? outfitLine(C, 'leanSay', MOVE_SAY.lean) : pick(MOVE_SAY[MOOD_SAY[mood]]), 1.6);
+    return mood;
   }
   // a drop right beside his feet: -1 / 1, or 0
   function edgeDir() {
@@ -5125,6 +5426,9 @@
     if (!C.angry || !idleOnGround(C)) return;
     const kind = C.angry; C.angry = null;
     if (C.after) { startPP(C.after); C.after = null; grunt('ow'); return; }   // rub the spot that got hit
+    const oa = OUTFIT[outfitOf(C)] && OUTFIT[outfitOf(C)].after;
+    if (oa && Math.random() < 0.3) { startPP(oa); if (C.sayT <= 0) say(outfitLine(C, 'afterSay', SHAKE_SAY), 1.3); return; }
+    if (Math.random() < 0.35) { startPP(pick(['pp3_shakeHead', 'pp3_crackBack', 'pp3_rubJaw'])); if (C.sayT <= 0) say(pick(SHAKE_SAY), 1.3); return; }
     if (Math.random() < 0.65) {
       startPP(kind === 'squash' ? pick(['pp_rubHead', 'pp_stomp']) : pick(['pp_stomp', 'pp_stomp', 'pp_rubHead']));
       grunt('grr');
@@ -5457,8 +5761,15 @@
     legs: { any: ['My knee!', 'Ow, my shins!', 'Swept the legs!'], I: ['That I took my legs right out!'], corner: ['Corner to the kneecap!'] },
     feet: { any: ['MY TOE!', 'Ow ow ow, my toes!', 'Right on my foot!'], O: ['Square on the toes!'] },
   };
-  const PART_AFTER = { head: 'pp_rubHead', shoulder: 'pp2_shoulderRoll', chest: 'pp2_brushOff', back: 'pp2_rubBack', gut: 'pp2_brushOff',
-                       butt: 'pp2_rubButt', legs: 'pp2_rubKnee', feet: 'pp2_hopToe' };
+  const PART_AFTER = { head: ['pp_rubHead', 'pp3_shakeHead', 'pp3_rubJaw'], shoulder: ['pp2_shoulderRoll', 'pp2_shoulderRoll', 'pp3_crackBack'],
+                       chest: ['pp2_brushOff', 'pp3_crackBack'], back: ['pp2_rubBack', 'pp3_crackBack'], gut: ['pp2_brushOff', 'pp3_shakeHead'],
+                       butt: ['pp2_rubButt'], legs: ['pp2_rubKnee'], feet: ['pp2_hopToe'] };
+  // what he does once he's back on his feet: rub the spot, or his outfit's own way of shaking it off
+  function afterFor(C, part) {
+    const o = OUTFIT[outfitOf(C)];
+    if (o && o.after && Math.random() < 0.4) return o.after;
+    return pick(PART_AFTER[part]);
+  }
   const PP2_DUR = { pp2_lookAround: 2.0, pp2_shrug: 1.1, pp2_crack: 1.4, pp2_sneeze: 1.3, pp2_yawn: 1.8, pp2_wipeBrow: 1.2, pp2_hopToe: 1.6,
                     pp2_rubKnee: 1.5, pp2_rubBack: 1.5, pp2_rubButt: 1.3, pp2_shoulderRoll: 1.4, pp2_shakeHand: 1.4, pp2_brushOff: 1.2,
                     pp2_faceplant: 1.5, pp2_spinOut: 1.1, pp2_legSweep: 1.4, pp2_conjure: 1.2, pp2_heelClick: 0.9, o_hardhat_tap: 1.6 };
@@ -5521,14 +5832,17 @@
     C.partHit = Object.assign(hit, { t: C.t });
     C.partLine = partLine(hit);
     grunt(hit.part === 'feet' || hit.part === 'butt' ? 'yelp' : 'ow');
-    C.after = PART_AFTER[hit.part];
+    C.after = afterFor(C, hit.part);
     C.angry = 'part';
     // a few side hits get their own impact, by where they landed
-    if (!dy && C.state === 'ground' && hit.piece !== 'O') {
-      const imp = hit.part === 'legs' || hit.part === 'feet' ? 'pp2_legSweep'
+    if (!dy && C.state === 'ground') {
+      const imp = hit.piece === 'O' ? (hit.part === 'chest' || hit.part === 'gut' ? 'pp3_blownBack' : null)
+        : hit.part === 'legs' || hit.part === 'feet' ? 'pp2_legSweep'
         : hit.part === 'back' || hit.part === 'butt' ? 'pp2_faceplant'
-        : hit.part === 'shoulder' && hit.shape !== 'flat' ? 'pp2_spinOut' : null;
-      if (imp) C.impact = { name: imp, t0: C.t, until: C.t + PP_DUR[imp] };
+        : hit.part === 'shoulder' && hit.shape !== 'flat' ? 'pp2_spinOut'
+        : hit.part === 'head' && hit.shape === 'point' ? 'pp3_seeStars'
+        : hit.part === 'gut' ? 'pp3_doubleOver' : null;
+      if (imp) C.impact = { name: imp, t0: C.t, until: C.t + (PP_DUR[imp] || M.duration(imp)) };
     }
   }
 
@@ -5562,11 +5876,138 @@
   function moreMood(C, m) {
     const o = OUTFIT[outfitOf(C)];
     if (o) m.push(...o.idle, ...o.idle);
+    blockMoods(C, m);
     if (idleOnGround(C) && !C.pp && Math.random() < 0.25) {
       const f = ['pp2_lookAround', 'pp2_shrug', 'pp2_crack', 'pp2_sneeze', 'pp2_yawn'].concat(o && o.fidget ? o.fidget : []);
       startPP(pick(f));
     }
   }
+  // ----- moving with the pieces: what he does and says around each kind of block -----
+  // each outfit's own take on the new moments: its piece-landing reaction, its way of shaking off a hit, and its lines
+  Object.assign(OUTFIT.party, { land: 'o_party_dodge', after: 'o_party_after',
+    landSay: ['Ooh, nice entrance!', 'Dodged it with STYLE.', 'That block’s got moves!'], standSay: ['New dance floor!', 'This block slaps!', 'Tiny stage, big talent.'],
+    afterSay: ['Shake it off, shake it off!', 'Still partying!', 'All part of the routine.'], climbSay: ['Take five, then party.', 'Phew! Dance break.'],
+    leanSay: ['Just vibing.', 'Wallflower mode.'] });
+  Object.assign(OUTFIT.hardhat, { land: 'o_hardhat_land', after: 'o_hardhat_after',
+    landSay: ['Solid placement. I approve.', 'Let me check that… sound.', 'Load-bearing? Probably.'], standSay: ['Foundation’s good.', 'Holds weight. Nice.', 'Up to code.'],
+    afterSay: ['Hat held. Carry on.', 'No damage. Mostly.', 'That’s why we wear these.'], climbSay: ['Union break.', 'Mandatory rest stop.'],
+    leanSay: ['On my break.', 'Inspecting this wall.'] });
+  Object.assign(OUTFIT.ninja, { land: 'o_ninja_land', after: 'o_ninja_after',
+    landSay: ['…I saw it coming.', 'Too slow.', 'Hm.'], standSay: ['…', 'Stable.', 'Good footing.'],
+    afterSay: ['Pain is temporary.', '…', 'It is nothing.'], climbSay: ['Breathe.', '…'],
+    leanSay: ['…', 'I blend in.'] });
+  Object.assign(OUTFIT.diver, { land: 'o_diver_land', after: 'o_diver_after',
+    landSay: ['Cannonball!', 'Big splash!', 'Hold your breath!'], standSay: ['Nice dry spot.', 'Diving board!', 'Good platform.'],
+    afterSay: ['Shake it off like water.', 'Just a little splash.', 'Bloop. I’m fine.'], climbSay: ['Catching my breath.', 'Deep breath…'],
+    leanSay: ['Drying off.', 'Low tide.'] });
+  Object.assign(OUTFIT.fire, { land: 'o_fire_land', after: 'o_fire_after',
+    landSay: ['Dust cloud! Hose it down!', 'Area secured.', 'Stand clear!'], standSay: ['Safe to stand. Checked.', 'No fire here.', 'Sturdy.'],
+    afterSay: ['Nothing’s burning. Good.', 'Patted out.', 'Minor incident.'], climbSay: ['Ladder break.', 'Hold position.'],
+    leanSay: ['On standby.', 'Waiting for the alarm.'] });
+  Object.assign(OUTFIT.crown, { land: 'o_crown_land', after: 'o_crown_after',
+    landSay: ['How DARE you land near me!', 'I did not summon you.', 'Bow next time!'], standSay: ['My new throne.', 'This will do. Barely.', 'A humble pedestal.'],
+    afterSay: ['The crown is unharmed. Good.', 'Ahem. Dignity restored.', 'Nobody saw that.'], climbSay: ['Kings don’t climb. We pause.', 'Fetch my chair.'],
+    leanSay: ['Royally bored.', 'Hold this wall up, servant.'] });
+  Object.assign(OUTFIT.astro, { land: 'o_astro_land', after: 'o_astro_after',
+    landSay: ['Meteor!', 'Incoming debris!', 'Houston, it landed.'], standSay: ['Touchdown confirmed.', 'The block has landed.', 'Good surface.'],
+    afterSay: ['Suit intact. Phew.', 'Oxygen… still good.', 'Systems nominal.'], climbSay: ['Low oxygen. Resting.', 'Gravity is exhausting.'],
+    leanSay: ['Zero-g nap.', 'Docked.'] });
+
+  // the shared reaction to each kind of piece landing a step or two away
+  const PIECE_MOVE = { I: 'pp3_jumpBack', O: 'pp3_coverEars', T: 'pp3_pointAt', S: 'pp3_sway', Z: 'pp3_sway', J: 'pp3_inspect', L: 'pp3_inspect' };
+  const PIECE_SAY = {
+    I: ['Whoa, long one!', 'That’s a big stick!', 'Nearly took my nose off!', 'Finally, a straight one!'],
+    O: ['THUD. My ears!', 'That square is LOUD.', 'Heavy one!', 'Boom!'],
+    T: ['You! T-block! I saw that!', 'Don’t point at me, T.', 'That T was aiming for me.'],
+    S: ['Whoa, wiggly!', 'Snaky one!', 'Zig… zag… whoa.'],
+    Z: ['Zigzag, zag zig!', 'Zippy!', 'Didn’t like that shape.'],
+    J: ['Hmm. A hook.', 'Could climb that J…', 'Interesting angle.'],
+    L: ['An L. Could be a step.', 'Nice corner on that.', 'L for ladder?'],
+  };
+  const STAND_SAY = {
+    I: ['A whole runway!', 'Long and flat. Perfect.'], O: ['Solid as a rock.', 'A good square.'], T: ['A little hill.', 'T-top view.'],
+    S: ['Wobbly footing…', 'Bit of a slope.'], Z: ['Zig-zag steps!', 'Steps!'], J: ['Nice ledge.', 'Hooked on this one.'], L: ['L for lookout.', 'Good step.'],
+    any: ['Let me test this…', 'Seems sturdy.', 'Fresh block!', 'Still warm.'],
+  };
+  const MOVE_SAY = {
+    hardLand: ['Oof! Knees!', 'Stuck the landing. Sort of.', 'Ten out of ten. Ow.'],
+    climb: ['Arms… burning…', 'Just a sec…', 'Halfway there.', 'Shake it out…'],
+    lean: ['Nice wall.', 'Just leaning.', 'Take your time.'],
+    sit: ['Nice view.', 'Legs need a rest.', 'Swing swing.'],
+    lounge: ['Wake me when there’s a step.', 'Sunbathing.', 'Long block, long nap.'],
+  };
+  const SHAKE_SAY = ['Shake it off.', 'I’m okay! I’m okay.', 'Walk it off…', 'That’ll bruise.', 'Okay. Okay. Fine.'];
+
+  // a piece just locked: if it landed a step or two from him (or under him), react to its shape
+  function pieceLandReact(cells, type, cleared, rode) {
+    const C = S.climber;
+    if (C.state !== 'ground' || C.pp || C.alert || C.shove || C.rec || C.stumbleT > 0 || cleared) return;
+    if ((C.impact && C.t < C.impact.until) || !supportUnder(C.x, C.y)) return;
+    const glancing = C.react && C.react.kind === 'glance';
+    if (C.react && C.t - C.react.lastT < 0.3 && !glancing) return;
+    const o = OUTFIT[outfitOf(C)];
+    if (rode) {
+      if (Math.random() < 0.45) {
+        startPP('pp3_stompTest');
+        if (C.sayT <= 0.3) say(o && o.standSay && Math.random() < 0.5 ? pick(o.standSay) : pick(Math.random() < 0.6 ? STAND_SAY[type] : STAND_SAY.any), 1.4);
+      }
+      return;
+    }
+    const dx = Math.min(...cells.map(([, c]) => Math.abs(colX(c) - C.x)));
+    const dy = Math.min(...cells.map(([r]) => Math.abs((r + 0.5) * CELL - (C.y - 20))));
+    if (dx < CELL * 0.9 || dx > 3.2 * CELL || dy > 2.5 * CELL || Math.random() < 0.35) return;
+    const ax = cells.reduce((a, [, c]) => a + colX(c), 0) / cells.length;
+    C.f = Math.sign(ax - C.x) || C.f;
+    const own = o && o.land && Math.random() < 0.45;
+    if (glancing) C.react = null;   // a reaction to its shape instead of just a look
+    startPP(own ? o.land : PIECE_MOVE[type]);
+    if (C.sayT <= 0.3) say(own && o.landSay ? pick(o.landSay) : pick(PIECE_SAY[type]), 1.4);
+  }
+  // a falling piece hovering just over his head (he covers up and peeks)
+  function pieceClose() {
+    const C = S.climber, p = S.cur;
+    if (!p) return false;
+    const c = Math.floor(C.x / CELL), top = C.y - BODYH;
+    return p.m.some((row, pr) => row.some((v, pc) => v && p.x + pc === c && (p.y + pr + 1) * CELL < top && (p.y + pr + 1) * CELL > top - 2.5 * CELL));
+  }
+  // idles that use the blocks around him: lean on a wall, sit on a ledge, lie back on a long flat top
+  function wallSide(C) {
+    const r = Math.round(C.y / CELL);
+    for (const d of [C.f || 1, -(C.f || 1)]) {
+      const cc = Math.floor((C.x + d * (HW + 16)) / CELL);
+      if (cc >= 0 && cc < COLS && solid(r - 1, cc) && solid(r - 2, cc)) return d;
+    }
+    return 0;
+  }
+  function loungeSide(C) {
+    const r = Math.round(C.y / CELL);
+    for (const d of [C.f || 1, -(C.f || 1)]) {
+      const bc = Math.floor((C.x - d * 30) / CELL);   // where his head will lie, behind him
+      if (bc < 0 || bc >= COLS || (r < ROWS && !solid(r, bc)) || solid(r - 1, bc)) continue;
+      return d;
+    }
+    return 0;
+  }
+  function blockMoods(C, m) {
+    if (wallSide(C)) m.push('pp3_leanWall', 'pp3_leanWall');
+    if ((C.idleT || 0) > 2 && edgeDir()) m.push('pp3_sitEdge', 'pp3_sitEdge');
+    if ((C.idleT || 0) > 4 && loungeSide(C)) m.push('pp3_lounge');
+  }
+  // check the chosen block idle still fits where he is now, and face the right way for it
+  function moodFits(C, name) {
+    if (name === 'pp3_leanWall') {
+      const d = wallSide(C); if (!d) return 'idle';
+      C.f = d;
+      // shuffle up to the wall first
+      const cc = Math.floor((C.x + d * (HW + 16)) / CELL), face = d > 0 ? cc * CELL : (cc + 1) * CELL, gap = face - d * (HW + 4) - C.x;
+      if (Math.abs(gap) > 1) { const nx = C.x + Math.sign(gap) * Math.min(0.7, Math.abs(gap)); if (boxFree(nx, C.y)) { C.x = nx; return 'walk'; } }
+    }
+    else if (name === 'pp3_sitEdge') { const d = edgeDir(); if (!d) return 'idle'; C.f = d; }
+    else if (name === 'pp3_lounge') { const d = loungeSide(C); if (!d) return 'idle'; C.f = d; }
+    return name;
+  }
+  const MOOD_SAY = { pp3_leanWall: 'lean', pp3_sitEdge: 'sit', pp3_lounge: 'lounge' };
+
   // standing on a one-block-wide top: drops on both sides
   function narrowTop() {
     const C = S.climber, r = Math.round(C.y / CELL), c = Math.floor(C.x / CELL);
@@ -6166,6 +6607,9 @@
   function currentMotion() {
     const C = S.climber;
     let name = 'idle', t = C.t, ox = C.x, oy = C.y, speed = 1;
+    // a real about-face (not a jitter): standing or walking, and not one just a moment ago
+    if (C.state === 'ground' && C.gf && C.gf !== C.f && !C.pp && !C.alert && !C.shove && Math.abs(C.vx) < 60 && !(C.t - (C.turnT ?? -9) < 2)) C.turnT = C.t;
+    C.gf = C.f;
     switch (C.state) {
       case 'intro': name = 'pp_waveBig'; break;
       case 'dead':
@@ -6177,6 +6621,7 @@
         if (C.topAnim && C.t < C.topAnim.until) { name = C.topAnim.name; t = C.topAnim.t; break; }
         const v = Math.abs(C.vx);
         const riding = supportUnder(C.x, C.y) === 'piece';
+        const turning = C.turnT != null && C.t - C.turnT < 0.24 && v < 95 && !C.alert;
         if (C.alert && C.alert.t < C.alert.react) name = 'lookUp';
         else if (C.alert && C.alert.left < 0.14 && Math.abs(C.vx) < 60) name = 'brace';   // flinch: it's about to hit
         else if (C.alert && C.intent && C.intent.type === 'brace') name = 'brace';
@@ -6184,6 +6629,8 @@
         else if (C.stumbleT > 0) name = 'stumble';
         else if (C.landT > 0) name = 'land';
         else if (C.windRide && C.windRide === S.pieceNo && riding) name = 'pp2_dizzyRide';
+        else if (turning) { name = 'pp3_turn'; t = C.t - C.turnT; }
+        else if (v <= 6 && !riding && pieceClose()) name = 'pp3_shieldHead';
         else if (v > 70) { name = 'run'; speed = v / 105; }
         else if (v > 6 && pieceOverhead()) { name = 'pp2_sneak'; speed = Math.max(0.5, v / 30); }
         else if (v > 6) { name = 'walk'; speed = Math.max(0.5, v / 44); }
@@ -6193,7 +6640,7 @@
         else {
           const ed = C.mood === 'idle' ? edgeDir() : 0;
           if (C.mood === 'idle' && narrowTop()) name = 'pp2_balanceArms';
-          else if (ed) { name = 'pp_edgePeer'; C.f = ed; } else name = C.mood;
+          else if (ed) { name = 'pp_edgePeer'; C.f = ed; } else name = moodFits(C, C.mood);
         }
         break;
       }
@@ -6204,6 +6651,8 @@
         const oair = OUTFIT[outfitOf(C)] && OUTFIT[outfitOf(C)].air;
         if (oair && !C.tumble && (oair === 'o_ninja_tuck' ? C.vy < -60 : C.vy > 60)) { name = oair; break; }
         if (C.tumble) name = 'tumble';
+        else if (C.smallHop && C.airT < 0.3) { name = 'pp3_hopUp'; t = C.airT; }
+        else if (C.stepOff && C.vy >= 0 && C.airT < 0.6) { name = 'pp3_dropDown'; t = C.airT; }
         else if (C.vy < 0) { name = 'jumpUp'; t = C.airT; }
         else name = 'fallDown';
         break;
@@ -6216,7 +6665,7 @@
         break;
       }
       case 'button': name = 'idle'; break;
-      case 'climb': name = 'climb'; speed = (26 + 3 * (S.level - 1) + C.grit) / 37; break;
+      case 'climb': if (C.restUntil && C.t < C.restUntil) { name = 'pp3_climbRest'; break; } name = 'climb'; speed = (26 + 3 * (S.level - 1) + C.grit) / 37; break;
       case 'dazed': name = 'dazed'; break;
       case 'squash':
         if (C.topHit) { ({ name, t } = topMotion()); break; }

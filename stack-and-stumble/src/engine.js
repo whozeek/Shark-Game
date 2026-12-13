@@ -342,6 +342,7 @@
 
     S.shake = Math.min(12, S.shake + 1.5 + (hard ? dist * 0.3 : 0) + n * 3);
     eachClimber((C, i) => knock(cells, hard, dist, n, ridingAll[i]));
+    eachClimber((C, i) => pieceLandReact(cells, t, n, ridingAll[i]));
     lockDust(cells, hard);
     S.thump = Math.min(1.4, S.thump + (hard ? 0.7 + dist * 0.03 : 0.4));
     sfx(n ? 'clear' + n : (hard ? 'slam' : 'lock'));
@@ -361,7 +362,7 @@
   function toAir() {
     const C = S.climber;
     C.alert = null; C.pp = null;
-    if (C.state !== 'air') { C.fallFrom = C.y; C.airT = 0; }
+    if (C.state !== 'air') { C.fallFrom = C.y; C.airT = 0; C.stepOff = C.state === 'ground' && C.vy >= 0 ? C.t : null; C.smallHop = false; }
     C.state = 'air'; C.anchor = null;
   }
   function letGo(why) {
@@ -869,7 +870,9 @@
       say(C.y >= BH - 1 ? pick(SAY.ground) : pick(SAY.small), 1.5); sfx('thud');
     } else {
       C.state = 'ground'; C.landT = fall > CELL ? 0.2 : 0.08; C.vx *= 0.3;
+      if (fall > 2 * CELL && Math.random() < 0.7) { startPP('pp3_landHard'); C.landT = 0; if (C.sayT <= 0 && Math.random() < 0.4) say(pick(MOVE_SAY.hardLand), 1.2); }
     }
+    C.stepOff = null; C.smallHop = false;
     C.tumble = false; C.spin = 0;
     nearLanded();
     windRideCheck();
@@ -924,7 +927,7 @@
         }
         if (C.crouchT > 0) {
           C.crouchT -= dt; C.vx *= 0.8;
-          if (C.crouchT <= 0) { toAir(); C.vy = -C.jumpV; C.vx = C.jumpVx; C.wantGrab = true; sfx('jump'); animSquash(-0.3); if (Math.random() < 0.7) grunt('hup'); }
+          if (C.crouchT <= 0) { toAir(); C.stepOff = null; C.smallHop = C.jumpV < Math.sqrt(2 * G * 52); C.vy = -C.jumpV; C.vx = C.jumpVx; C.wantGrab = true; sfx('jump'); animSquash(-0.3); if (Math.random() < 0.7) grunt('hup'); }
           break;
         }
         if (C.landT > 0) C.landT -= dt;
@@ -1020,6 +1023,13 @@
         const faceX = f > 0 ? cf * CELL : (cf + 1) * CELL;
         C.x = faceX - f * 7;
         C.grit = Math.min(10, C.grit + dt * 0.5);
+        // a long climb: hang on one hand and shake the other arm out for a moment
+        if (C.restUntil && C.t < C.restUntil) break;
+        if (C.grit > 1.5 && (!C.restUntil || C.t - C.restUntil > 4) && Math.random() < dt * 0.35) {
+          C.restUntil = C.t + 0.9;
+          if (C.sayT <= 0 && Math.random() < 0.5) say(outfitLine(C, 'climbSay', MOVE_SAY.climb), 1.2);
+          break;
+        }
         const ny = C.y - (26 + 3 * (S.level - 1) + C.grit) * climbGrip() * dt;
         if (!boxFree(C.x, ny)) {
           const bc = C.digging && blockingCell(C.x, ny);
@@ -3152,7 +3162,7 @@
                    pp_kipUp: 1.0, pp_stomp: 0.9, pp_rubHead: 1.2, pp_huff: 1.6, pp_kickBlock: 1.8, pp_flail: 1.3, pp_tantrum: 2.2 };
   function startPP(name, o = {}) {
     const C = S.climber;
-    C.pp = { name, t0: C.t, until: C.t + (o.dur || PP_DUR[name] || 1), slide: !!o.slide, then: o.then || null };
+    C.pp = { name, t0: C.t, until: C.t + (o.dur || PP_DUR[name] || M.duration(name) || 1), slide: !!o.slide, then: o.then || null };
   }
   // runs in the ground state; true while the move holds him in place
   function ppTick(dt) {
@@ -3175,7 +3185,10 @@
     if ((C.idleT || 0) > 5) m.push('pp_tapFoot', 'pp_sit', 'pp_sit');
     if (idleOnGround(C) && Math.random() < 0.35) startPP(pick(['pp_scratch', 'pp_stretch', 'pp_scratch']));
     moreMood(C, m);
-    return pick(m);
+    const mood = pick(m);
+    if (MOOD_SAY[mood] && C.sayT <= 0 && Math.random() < 0.45)
+      say(mood === 'pp3_leanWall' ? outfitLine(C, 'leanSay', MOVE_SAY.lean) : pick(MOVE_SAY[MOOD_SAY[mood]]), 1.6);
+    return mood;
   }
   // a drop right beside his feet: -1 / 1, or 0
   function edgeDir() {
@@ -3208,6 +3221,9 @@
     if (!C.angry || !idleOnGround(C)) return;
     const kind = C.angry; C.angry = null;
     if (C.after) { startPP(C.after); C.after = null; grunt('ow'); return; }   // rub the spot that got hit
+    const oa = OUTFIT[outfitOf(C)] && OUTFIT[outfitOf(C)].after;
+    if (oa && Math.random() < 0.3) { startPP(oa); if (C.sayT <= 0) say(outfitLine(C, 'afterSay', SHAKE_SAY), 1.3); return; }
+    if (Math.random() < 0.35) { startPP(pick(['pp3_shakeHead', 'pp3_crackBack', 'pp3_rubJaw'])); if (C.sayT <= 0) say(pick(SHAKE_SAY), 1.3); return; }
     if (Math.random() < 0.65) {
       startPP(kind === 'squash' ? pick(['pp_rubHead', 'pp_stomp']) : pick(['pp_stomp', 'pp_stomp', 'pp_rubHead']));
       grunt('grr');
@@ -3540,8 +3556,15 @@
     legs: { any: ['My knee!', 'Ow, my shins!', 'Swept the legs!'], I: ['That I took my legs right out!'], corner: ['Corner to the kneecap!'] },
     feet: { any: ['MY TOE!', 'Ow ow ow, my toes!', 'Right on my foot!'], O: ['Square on the toes!'] },
   };
-  const PART_AFTER = { head: 'pp_rubHead', shoulder: 'pp2_shoulderRoll', chest: 'pp2_brushOff', back: 'pp2_rubBack', gut: 'pp2_brushOff',
-                       butt: 'pp2_rubButt', legs: 'pp2_rubKnee', feet: 'pp2_hopToe' };
+  const PART_AFTER = { head: ['pp_rubHead', 'pp3_shakeHead', 'pp3_rubJaw'], shoulder: ['pp2_shoulderRoll', 'pp2_shoulderRoll', 'pp3_crackBack'],
+                       chest: ['pp2_brushOff', 'pp3_crackBack'], back: ['pp2_rubBack', 'pp3_crackBack'], gut: ['pp2_brushOff', 'pp3_shakeHead'],
+                       butt: ['pp2_rubButt'], legs: ['pp2_rubKnee'], feet: ['pp2_hopToe'] };
+  // what he does once he's back on his feet: rub the spot, or his outfit's own way of shaking it off
+  function afterFor(C, part) {
+    const o = OUTFIT[outfitOf(C)];
+    if (o && o.after && Math.random() < 0.4) return o.after;
+    return pick(PART_AFTER[part]);
+  }
   const PP2_DUR = { pp2_lookAround: 2.0, pp2_shrug: 1.1, pp2_crack: 1.4, pp2_sneeze: 1.3, pp2_yawn: 1.8, pp2_wipeBrow: 1.2, pp2_hopToe: 1.6,
                     pp2_rubKnee: 1.5, pp2_rubBack: 1.5, pp2_rubButt: 1.3, pp2_shoulderRoll: 1.4, pp2_shakeHand: 1.4, pp2_brushOff: 1.2,
                     pp2_faceplant: 1.5, pp2_spinOut: 1.1, pp2_legSweep: 1.4, pp2_conjure: 1.2, pp2_heelClick: 0.9, o_hardhat_tap: 1.6 };
@@ -3604,14 +3627,17 @@
     C.partHit = Object.assign(hit, { t: C.t });
     C.partLine = partLine(hit);
     grunt(hit.part === 'feet' || hit.part === 'butt' ? 'yelp' : 'ow');
-    C.after = PART_AFTER[hit.part];
+    C.after = afterFor(C, hit.part);
     C.angry = 'part';
     // a few side hits get their own impact, by where they landed
-    if (!dy && C.state === 'ground' && hit.piece !== 'O') {
-      const imp = hit.part === 'legs' || hit.part === 'feet' ? 'pp2_legSweep'
+    if (!dy && C.state === 'ground') {
+      const imp = hit.piece === 'O' ? (hit.part === 'chest' || hit.part === 'gut' ? 'pp3_blownBack' : null)
+        : hit.part === 'legs' || hit.part === 'feet' ? 'pp2_legSweep'
         : hit.part === 'back' || hit.part === 'butt' ? 'pp2_faceplant'
-        : hit.part === 'shoulder' && hit.shape !== 'flat' ? 'pp2_spinOut' : null;
-      if (imp) C.impact = { name: imp, t0: C.t, until: C.t + PP_DUR[imp] };
+        : hit.part === 'shoulder' && hit.shape !== 'flat' ? 'pp2_spinOut'
+        : hit.part === 'head' && hit.shape === 'point' ? 'pp3_seeStars'
+        : hit.part === 'gut' ? 'pp3_doubleOver' : null;
+      if (imp) C.impact = { name: imp, t0: C.t, until: C.t + (PP_DUR[imp] || M.duration(imp)) };
     }
   }
 
@@ -3645,11 +3671,138 @@
   function moreMood(C, m) {
     const o = OUTFIT[outfitOf(C)];
     if (o) m.push(...o.idle, ...o.idle);
+    blockMoods(C, m);
     if (idleOnGround(C) && !C.pp && Math.random() < 0.25) {
       const f = ['pp2_lookAround', 'pp2_shrug', 'pp2_crack', 'pp2_sneeze', 'pp2_yawn'].concat(o && o.fidget ? o.fidget : []);
       startPP(pick(f));
     }
   }
+  // ----- moving with the pieces: what he does and says around each kind of block -----
+  // each outfit's own take on the new moments: its piece-landing reaction, its way of shaking off a hit, and its lines
+  Object.assign(OUTFIT.party, { land: 'o_party_dodge', after: 'o_party_after',
+    landSay: ['Ooh, nice entrance!', 'Dodged it with STYLE.', 'That block’s got moves!'], standSay: ['New dance floor!', 'This block slaps!', 'Tiny stage, big talent.'],
+    afterSay: ['Shake it off, shake it off!', 'Still partying!', 'All part of the routine.'], climbSay: ['Take five, then party.', 'Phew! Dance break.'],
+    leanSay: ['Just vibing.', 'Wallflower mode.'] });
+  Object.assign(OUTFIT.hardhat, { land: 'o_hardhat_land', after: 'o_hardhat_after',
+    landSay: ['Solid placement. I approve.', 'Let me check that… sound.', 'Load-bearing? Probably.'], standSay: ['Foundation’s good.', 'Holds weight. Nice.', 'Up to code.'],
+    afterSay: ['Hat held. Carry on.', 'No damage. Mostly.', 'That’s why we wear these.'], climbSay: ['Union break.', 'Mandatory rest stop.'],
+    leanSay: ['On my break.', 'Inspecting this wall.'] });
+  Object.assign(OUTFIT.ninja, { land: 'o_ninja_land', after: 'o_ninja_after',
+    landSay: ['…I saw it coming.', 'Too slow.', 'Hm.'], standSay: ['…', 'Stable.', 'Good footing.'],
+    afterSay: ['Pain is temporary.', '…', 'It is nothing.'], climbSay: ['Breathe.', '…'],
+    leanSay: ['…', 'I blend in.'] });
+  Object.assign(OUTFIT.diver, { land: 'o_diver_land', after: 'o_diver_after',
+    landSay: ['Cannonball!', 'Big splash!', 'Hold your breath!'], standSay: ['Nice dry spot.', 'Diving board!', 'Good platform.'],
+    afterSay: ['Shake it off like water.', 'Just a little splash.', 'Bloop. I’m fine.'], climbSay: ['Catching my breath.', 'Deep breath…'],
+    leanSay: ['Drying off.', 'Low tide.'] });
+  Object.assign(OUTFIT.fire, { land: 'o_fire_land', after: 'o_fire_after',
+    landSay: ['Dust cloud! Hose it down!', 'Area secured.', 'Stand clear!'], standSay: ['Safe to stand. Checked.', 'No fire here.', 'Sturdy.'],
+    afterSay: ['Nothing’s burning. Good.', 'Patted out.', 'Minor incident.'], climbSay: ['Ladder break.', 'Hold position.'],
+    leanSay: ['On standby.', 'Waiting for the alarm.'] });
+  Object.assign(OUTFIT.crown, { land: 'o_crown_land', after: 'o_crown_after',
+    landSay: ['How DARE you land near me!', 'I did not summon you.', 'Bow next time!'], standSay: ['My new throne.', 'This will do. Barely.', 'A humble pedestal.'],
+    afterSay: ['The crown is unharmed. Good.', 'Ahem. Dignity restored.', 'Nobody saw that.'], climbSay: ['Kings don’t climb. We pause.', 'Fetch my chair.'],
+    leanSay: ['Royally bored.', 'Hold this wall up, servant.'] });
+  Object.assign(OUTFIT.astro, { land: 'o_astro_land', after: 'o_astro_after',
+    landSay: ['Meteor!', 'Incoming debris!', 'Houston, it landed.'], standSay: ['Touchdown confirmed.', 'The block has landed.', 'Good surface.'],
+    afterSay: ['Suit intact. Phew.', 'Oxygen… still good.', 'Systems nominal.'], climbSay: ['Low oxygen. Resting.', 'Gravity is exhausting.'],
+    leanSay: ['Zero-g nap.', 'Docked.'] });
+
+  // the shared reaction to each kind of piece landing a step or two away
+  const PIECE_MOVE = { I: 'pp3_jumpBack', O: 'pp3_coverEars', T: 'pp3_pointAt', S: 'pp3_sway', Z: 'pp3_sway', J: 'pp3_inspect', L: 'pp3_inspect' };
+  const PIECE_SAY = {
+    I: ['Whoa, long one!', 'That’s a big stick!', 'Nearly took my nose off!', 'Finally, a straight one!'],
+    O: ['THUD. My ears!', 'That square is LOUD.', 'Heavy one!', 'Boom!'],
+    T: ['You! T-block! I saw that!', 'Don’t point at me, T.', 'That T was aiming for me.'],
+    S: ['Whoa, wiggly!', 'Snaky one!', 'Zig… zag… whoa.'],
+    Z: ['Zigzag, zag zig!', 'Zippy!', 'Didn’t like that shape.'],
+    J: ['Hmm. A hook.', 'Could climb that J…', 'Interesting angle.'],
+    L: ['An L. Could be a step.', 'Nice corner on that.', 'L for ladder?'],
+  };
+  const STAND_SAY = {
+    I: ['A whole runway!', 'Long and flat. Perfect.'], O: ['Solid as a rock.', 'A good square.'], T: ['A little hill.', 'T-top view.'],
+    S: ['Wobbly footing…', 'Bit of a slope.'], Z: ['Zig-zag steps!', 'Steps!'], J: ['Nice ledge.', 'Hooked on this one.'], L: ['L for lookout.', 'Good step.'],
+    any: ['Let me test this…', 'Seems sturdy.', 'Fresh block!', 'Still warm.'],
+  };
+  const MOVE_SAY = {
+    hardLand: ['Oof! Knees!', 'Stuck the landing. Sort of.', 'Ten out of ten. Ow.'],
+    climb: ['Arms… burning…', 'Just a sec…', 'Halfway there.', 'Shake it out…'],
+    lean: ['Nice wall.', 'Just leaning.', 'Take your time.'],
+    sit: ['Nice view.', 'Legs need a rest.', 'Swing swing.'],
+    lounge: ['Wake me when there’s a step.', 'Sunbathing.', 'Long block, long nap.'],
+  };
+  const SHAKE_SAY = ['Shake it off.', 'I’m okay! I’m okay.', 'Walk it off…', 'That’ll bruise.', 'Okay. Okay. Fine.'];
+
+  // a piece just locked: if it landed a step or two from him (or under him), react to its shape
+  function pieceLandReact(cells, type, cleared, rode) {
+    const C = S.climber;
+    if (C.state !== 'ground' || C.pp || C.alert || C.shove || C.rec || C.stumbleT > 0 || cleared) return;
+    if ((C.impact && C.t < C.impact.until) || !supportUnder(C.x, C.y)) return;
+    const glancing = C.react && C.react.kind === 'glance';
+    if (C.react && C.t - C.react.lastT < 0.3 && !glancing) return;
+    const o = OUTFIT[outfitOf(C)];
+    if (rode) {
+      if (Math.random() < 0.45) {
+        startPP('pp3_stompTest');
+        if (C.sayT <= 0.3) say(o && o.standSay && Math.random() < 0.5 ? pick(o.standSay) : pick(Math.random() < 0.6 ? STAND_SAY[type] : STAND_SAY.any), 1.4);
+      }
+      return;
+    }
+    const dx = Math.min(...cells.map(([, c]) => Math.abs(colX(c) - C.x)));
+    const dy = Math.min(...cells.map(([r]) => Math.abs((r + 0.5) * CELL - (C.y - 20))));
+    if (dx < CELL * 0.9 || dx > 3.2 * CELL || dy > 2.5 * CELL || Math.random() < 0.35) return;
+    const ax = cells.reduce((a, [, c]) => a + colX(c), 0) / cells.length;
+    C.f = Math.sign(ax - C.x) || C.f;
+    const own = o && o.land && Math.random() < 0.45;
+    if (glancing) C.react = null;   // a reaction to its shape instead of just a look
+    startPP(own ? o.land : PIECE_MOVE[type]);
+    if (C.sayT <= 0.3) say(own && o.landSay ? pick(o.landSay) : pick(PIECE_SAY[type]), 1.4);
+  }
+  // a falling piece hovering just over his head (he covers up and peeks)
+  function pieceClose() {
+    const C = S.climber, p = S.cur;
+    if (!p) return false;
+    const c = Math.floor(C.x / CELL), top = C.y - BODYH;
+    return p.m.some((row, pr) => row.some((v, pc) => v && p.x + pc === c && (p.y + pr + 1) * CELL < top && (p.y + pr + 1) * CELL > top - 2.5 * CELL));
+  }
+  // idles that use the blocks around him: lean on a wall, sit on a ledge, lie back on a long flat top
+  function wallSide(C) {
+    const r = Math.round(C.y / CELL);
+    for (const d of [C.f || 1, -(C.f || 1)]) {
+      const cc = Math.floor((C.x + d * (HW + 16)) / CELL);
+      if (cc >= 0 && cc < COLS && solid(r - 1, cc) && solid(r - 2, cc)) return d;
+    }
+    return 0;
+  }
+  function loungeSide(C) {
+    const r = Math.round(C.y / CELL);
+    for (const d of [C.f || 1, -(C.f || 1)]) {
+      const bc = Math.floor((C.x - d * 30) / CELL);   // where his head will lie, behind him
+      if (bc < 0 || bc >= COLS || (r < ROWS && !solid(r, bc)) || solid(r - 1, bc)) continue;
+      return d;
+    }
+    return 0;
+  }
+  function blockMoods(C, m) {
+    if (wallSide(C)) m.push('pp3_leanWall', 'pp3_leanWall');
+    if ((C.idleT || 0) > 2 && edgeDir()) m.push('pp3_sitEdge', 'pp3_sitEdge');
+    if ((C.idleT || 0) > 4 && loungeSide(C)) m.push('pp3_lounge');
+  }
+  // check the chosen block idle still fits where he is now, and face the right way for it
+  function moodFits(C, name) {
+    if (name === 'pp3_leanWall') {
+      const d = wallSide(C); if (!d) return 'idle';
+      C.f = d;
+      // shuffle up to the wall first
+      const cc = Math.floor((C.x + d * (HW + 16)) / CELL), face = d > 0 ? cc * CELL : (cc + 1) * CELL, gap = face - d * (HW + 4) - C.x;
+      if (Math.abs(gap) > 1) { const nx = C.x + Math.sign(gap) * Math.min(0.7, Math.abs(gap)); if (boxFree(nx, C.y)) { C.x = nx; return 'walk'; } }
+    }
+    else if (name === 'pp3_sitEdge') { const d = edgeDir(); if (!d) return 'idle'; C.f = d; }
+    else if (name === 'pp3_lounge') { const d = loungeSide(C); if (!d) return 'idle'; C.f = d; }
+    return name;
+  }
+  const MOOD_SAY = { pp3_leanWall: 'lean', pp3_sitEdge: 'sit', pp3_lounge: 'lounge' };
+
   // standing on a one-block-wide top: drops on both sides
   function narrowTop() {
     const C = S.climber, r = Math.round(C.y / CELL), c = Math.floor(C.x / CELL);
@@ -4249,6 +4402,9 @@
   function currentMotion() {
     const C = S.climber;
     let name = 'idle', t = C.t, ox = C.x, oy = C.y, speed = 1;
+    // a real about-face (not a jitter): standing or walking, and not one just a moment ago
+    if (C.state === 'ground' && C.gf && C.gf !== C.f && !C.pp && !C.alert && !C.shove && Math.abs(C.vx) < 60 && !(C.t - (C.turnT ?? -9) < 2)) C.turnT = C.t;
+    C.gf = C.f;
     switch (C.state) {
       case 'intro': name = 'pp_waveBig'; break;
       case 'dead':
@@ -4260,6 +4416,7 @@
         if (C.topAnim && C.t < C.topAnim.until) { name = C.topAnim.name; t = C.topAnim.t; break; }
         const v = Math.abs(C.vx);
         const riding = supportUnder(C.x, C.y) === 'piece';
+        const turning = C.turnT != null && C.t - C.turnT < 0.24 && v < 95 && !C.alert;
         if (C.alert && C.alert.t < C.alert.react) name = 'lookUp';
         else if (C.alert && C.alert.left < 0.14 && Math.abs(C.vx) < 60) name = 'brace';   // flinch: it's about to hit
         else if (C.alert && C.intent && C.intent.type === 'brace') name = 'brace';
@@ -4267,6 +4424,8 @@
         else if (C.stumbleT > 0) name = 'stumble';
         else if (C.landT > 0) name = 'land';
         else if (C.windRide && C.windRide === S.pieceNo && riding) name = 'pp2_dizzyRide';
+        else if (turning) { name = 'pp3_turn'; t = C.t - C.turnT; }
+        else if (v <= 6 && !riding && pieceClose()) name = 'pp3_shieldHead';
         else if (v > 70) { name = 'run'; speed = v / 105; }
         else if (v > 6 && pieceOverhead()) { name = 'pp2_sneak'; speed = Math.max(0.5, v / 30); }
         else if (v > 6) { name = 'walk'; speed = Math.max(0.5, v / 44); }
@@ -4276,7 +4435,7 @@
         else {
           const ed = C.mood === 'idle' ? edgeDir() : 0;
           if (C.mood === 'idle' && narrowTop()) name = 'pp2_balanceArms';
-          else if (ed) { name = 'pp_edgePeer'; C.f = ed; } else name = C.mood;
+          else if (ed) { name = 'pp_edgePeer'; C.f = ed; } else name = moodFits(C, C.mood);
         }
         break;
       }
@@ -4287,6 +4446,8 @@
         const oair = OUTFIT[outfitOf(C)] && OUTFIT[outfitOf(C)].air;
         if (oair && !C.tumble && (oair === 'o_ninja_tuck' ? C.vy < -60 : C.vy > 60)) { name = oair; break; }
         if (C.tumble) name = 'tumble';
+        else if (C.smallHop && C.airT < 0.3) { name = 'pp3_hopUp'; t = C.airT; }
+        else if (C.stepOff && C.vy >= 0 && C.airT < 0.6) { name = 'pp3_dropDown'; t = C.airT; }
         else if (C.vy < 0) { name = 'jumpUp'; t = C.airT; }
         else name = 'fallDown';
         break;
@@ -4299,7 +4460,7 @@
         break;
       }
       case 'button': name = 'idle'; break;
-      case 'climb': name = 'climb'; speed = (26 + 3 * (S.level - 1) + C.grit) / 37; break;
+      case 'climb': if (C.restUntil && C.t < C.restUntil) { name = 'pp3_climbRest'; break; } name = 'climb'; speed = (26 + 3 * (S.level - 1) + C.grit) / 37; break;
       case 'dazed': name = 'dazed'; break;
       case 'squash':
         if (C.topHit) { ({ name, t } = topMotion()); break; }
