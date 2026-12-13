@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleeping on a Cloud</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1030; }
+  svg { display: block; width: 100vw; height: 100vh; }
+
+  .twinkle { animation: twinkle 3s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .25 } 50% { opacity: 1 } }
+
+  .float { animation: float 6s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+
+  .breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 4s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(1.07) } }
+
+  .z { font: 700 34px "Comic Sans MS", "Trebuchet MS", sans-serif; fill: #dfe6ff; opacity: 0;
+       animation: zfloat 6s ease-out infinite; }
+  .z.b { animation-delay: 2s; font-size: 28px; }
+  .z.c { animation-delay: 4s; font-size: 22px; }
+  @keyframes zfloat {
+    0%   { opacity: 0; transform: translate(0,0) rotate(-10deg); }
+    15%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(70px,-150px) rotate(15deg); }
+  }
+
+  .drift { animation: drift 60s linear infinite; }
+  .drift.slow { animation-duration: 90s; }
+  @keyframes drift { from { transform: translateX(-300px) } to { transform: translateX(1300px) } }
+
+  .cap-tip { transform-box: fill-box; transform-origin: 0% 0%; animation: sway 4s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(0deg) } 50% { transform: rotate(6deg) } }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1030"/>
+      <stop offset=".6" stop-color="#2a2f6b"/>
+      <stop offset="1" stop-color="#5b4a8a"/>
+    </linearGradient>
+    <radialGradient id="moonGlow">
+      <stop offset="0" stop-color="#fff6c8" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff6c8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloudShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9cff0"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+  </defs>
+
+  <rect width="1000" height="700" fill="url(#sky)"/>
+
+  <!-- stars -->
+  <g fill="#fff" id="stars"></g>
+
+  <!-- moon -->
+  <circle cx="830" cy="130" r="120" fill="url(#moonGlow)"/>
+  <circle cx="830" cy="130" r="55" fill="#fff6c8"/>
+  <circle cx="852" cy="115" r="55" fill="#2a2f6b" opacity="0"/>
+  <circle cx="812" cy="118" r="9" fill="#eadfa8"/>
+  <circle cx="845" cy="150" r="6" fill="#eadfa8"/>
+  <circle cx="842" cy="110" r="4" fill="#eadfa8"/>
+
+  <!-- background clouds -->
+  <g class="drift slow" opacity=".25" fill="#c9cff0">
+    <ellipse cx="0" cy="560" rx="110" ry="28"/><ellipse cx="40" cy="545" rx="60" ry="30"/>
+  </g>
+  <g class="drift" opacity=".2" fill="#c9cff0" style="animation-delay:-30s">
+    <ellipse cx="0" cy="230" rx="90" ry="22"/><ellipse cx="-30" cy="218" rx="45" ry="24"/>
+  </g>
+
+  <!-- main floating group -->
+  <g class="float">
+    <!-- cloud shadow layer -->
+    <g fill="#aab2e0">
+      <ellipse cx="500" cy="470" rx="250" ry="55"/>
+    </g>
+    <!-- cloud back puffs (behind sleeper) -->
+    <g fill="url(#cloudShade)">
+      <circle cx="330" cy="420" r="60"/>
+      <circle cx="420" cy="385" r="75"/>
+      <circle cx="530" cy="375" r="85"/>
+      <circle cx="640" cy="395" r="70"/>
+      <circle cx="710" cy="430" r="50"/>
+    </g>
+
+    <!-- sleeper -->
+    <g id="man">
+      <!-- pillow (a little cloud) -->
+      <ellipse cx="335" cy="368" rx="52" ry="26" fill="#f4f1ff"/>
+      <ellipse cx="320" cy="360" rx="28" ry="18" fill="#ffffff"/>
+
+      <!-- legs -->
+      <path d="M520 372 Q600 360 665 368 L668 392 Q600 392 520 398 Z" fill="#3f6fc2"/>
+      <path d="M520 372 Q600 360 665 368" stroke="#2f569c" stroke-width="2" fill="none"/>
+      <!-- feet -->
+      <ellipse cx="676" cy="374" rx="14" ry="10" fill="#f2c39b"/>
+      <ellipse cx="672" cy="388" rx="14" ry="10" fill="#e8b48a"/>
+
+      <!-- torso (breathing) -->
+      <g class="breathe">
+        <path d="M385 395 Q395 340 455 338 Q520 336 530 372 L530 398 Z" fill="#4a7fd6"/>
+        <!-- pajama stripes -->
+        <path d="M420 342 L418 396 M455 338 L455 397 M490 340 L492 397" stroke="#8fb3f0" stroke-width="5" opacity=".8"/>
+        <!-- buttons -->
+        <circle cx="470" cy="352" r="2.5" fill="#fff"/>
+        <circle cx="472" cy="368" r="2.5" fill="#fff"/>
+      </g>
+
+      <!-- arm resting on belly -->
+      <path d="M420 372 Q455 360 495 358" stroke="#4a7fd6" stroke-width="18" stroke-linecap="round" fill="none"/>
+      <circle cx="500" cy="357" r="10" fill="#f2c39b"/>
+
+      <!-- head -->
+      <circle cx="355" cy="345" r="34" fill="#f2c39b"/>
+      <!-- ear -->
+      <ellipse cx="362" cy="350" rx="7" ry="9" fill="#e8b48a"/>
+      <!-- hair -->
+      <path d="M325 330 Q330 305 360 308 Q385 310 388 330 Q370 320 350 324 Q335 326 325 330 Z" fill="#5a3b22"/>
+      <!-- closed eye -->
+      <path d="M335 338 Q343 344 351 338" stroke="#3b2a1e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- nose -->
+      <path d="M331 345 Q324 352 332 355" stroke="#d9a07a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- blush -->
+      <ellipse cx="345" cy="356" rx="7" ry="4" fill="#f29a9a" opacity=".55"/>
+      <!-- smile -->
+      <path d="M332 363 Q339 368 346 364" stroke="#7a3f2e" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+
+      <!-- nightcap -->
+      <path d="M322 326 Q345 288 392 318 Q400 330 390 334 Q360 312 322 332 Z" fill="#d94a5a"/>
+      <g class="cap-tip">
+        <path d="M368 302 Q400 270 430 300 Q440 312 432 318 Q410 296 388 318 Z" fill="#d94a5a"/>
+        <circle cx="434" cy="318" r="9" fill="#fff"/>
+      </g>
+      <path d="M320 333 Q358 312 393 334" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/>
+    </g>
+
+    <!-- cloud front puffs (blanket) -->
+    <g fill="url(#cloudShade)">
+      <circle cx="290" cy="450" r="55"/>
+      <circle cx="380" cy="440" r="60"/>
+      <circle cx="470" cy="430" r="58"/>
+      <circle cx="565" cy="432" r="62"/>
+      <circle cx="660" cy="440" r="58"/>
+      <circle cx="745" cy="455" r="45"/>
+      <ellipse cx="510" cy="470" rx="240" ry="40"/>
+    </g>
+    <!-- highlights -->
+    <g fill="#fff" opacity=".8" filter="url(#soft)">
+      <ellipse cx="370" cy="415" rx="28" ry="10"/>
+      <ellipse cx="560" cy="405" rx="34" ry="11"/>
+      <ellipse cx="660" cy="418" rx="24" ry="8"/>
+    </g>
+
+    <!-- Z's -->
+    <g transform="translate(300 300)">
+      <text class="z">Z</text>
+      <text class="z b">Z</text>
+      <text class="z c">z</text>
+    </g>
+  </g>
+</svg>
+
+<script>
+  // scatter twinkling stars
+  const g = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', Math.random() * 1000);
+    c.setAttribute('cy', Math.random() * 520);
+    c.setAttribute('r', Math.random() * 1.6 + .4);
+    c.setAttribute('class', 'twinkle');
+    c.style.animationDelay = (Math.random() * 3) + 's';
+    c.style.animationDuration = (2 + Math.random() * 3) + 's';
+    g.appendChild(c);
+  }
+</script>
+</body>
+</html>
