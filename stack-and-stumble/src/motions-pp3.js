@@ -158,4 +158,14 @@
     k(0.9, { lean: 2, nod: -2, face: 'happy' }),
     k(1.2, { lhx: -3, lhy: -17, rhx: 3, rhy: -17, face: 'normal' })
   ]});
+
+  // idea: drill's not cutting it. Hand on chin, thinking… then a finger shoots up: got it!
+  def('pp3_idea', { dur: 1.1, mode: { ra: 'ik' }, keys: [
+    k(0.0, { nod: 4, rhx: 6, rhy: -35, las: 6, lae: 12 }),
+    k(0.3, { nod: 8, lean: 6, rhx: 6.5, rhy: -35.5 }),
+    k(0.5, { nod: 4, lean: 2, rhx: 6, rhy: -35 }),
+    k(0.65, { y: -18.5, nod: -12, lean: -4, rhx: 5, rhy: -56, las: 30, lae: 40, face: 'happy' }),
+    k(0.8, { y: -16.8, nod: -10, lean: -2, rhx: 5, rhy: -55, face: 'happy' }),
+    k(1.1, { nod: -4, rhx: 4, rhy: -27, face: 'happy' })
+  ]});
 })();

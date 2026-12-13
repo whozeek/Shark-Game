@@ -34,6 +34,7 @@
     thrown: ['WHOA!', 'Hey, quit spinning it!', 'Bad driver!'],
     bonk: ['OOF!', 'My head!', 'BONK.', 'Ow ow ow!'],
     slip: ['Losing grip!', 'Nope nope nope—', 'My fingers!'],
+    idea: ['Wait… I’ve got an idea!', 'Hold on. HOLD ON.', 'Drilling is for chumps. Idea!', 'Ooh! My pocket!', 'Why didn’t I think of this before?'],
     button: ['That\'s it. Plan B.', 'Okay. Cheat code.', 'I didn\'t want to do this…'],
     arrive: ['Ta-da!', 'Teleported!', 'Miss me?'],
     dodge: ['!', 'WHOA!', 'Not on my head!', 'Incoming!', 'Eep!'],
@@ -551,15 +552,21 @@
     const interval = dropInterval();
     if (po && (waitRows * interval < 2.5 || !plan.move)) {
       const reachNow = need <= JUMP_H;
-      C.idleT = 0; C.trapT = 0; C.drilling = false; C.stuckClock = 0; C.boxedIn = false;
+      C.idleT = 0; C.trapT = 0; C.drilling = false; C.stuckClock = 0; C.boxedIn = false; C.drillUses = 0;
       C.intent = { type: reachNow ? 'jump' : 'wait', x: po.sx, f: po.f, v: Math.sqrt(2 * G * Math.max(20, need + 6)), vx: po.f * 20, piece: true };
       return;
     }
     const m = plan.move;
     if (m) {
       const c = plan.col;
-      C.idleT = 0; C.trapT = 0; C.drilling = false; C.stuckClock = 0; C.boxedIn = false; C.digging = false;
+      C.idleT = 0; C.trapT = 0; C.drilling = false; C.stuckClock = 0; C.boxedIn = false; C.digging = false; C.drillUses = 0;
       C.intent = intentFor(m, c);
+      return;
+    }
+    // drilled twice and still stuck: he gets an idea, and pulls the teleport button out of his pocket
+    if ((C.drillUses || 0) >= 2 && teleportSpot()) {
+      C.drillUses = 0; C.stuckClock = 0; C.state = 'button'; C.btnT = -1.1; C.intent = null; C.vx = 0; C.drilling = false; C.digging = false;
+      say(pick(SAY.idea), 1.6); sfx('beep');
       return;
     }
     // boxed in for too long (drilling included): out comes the teleport button
@@ -702,7 +709,7 @@
   function breakBlock(r, c) {
     addParts(colX(c), r * CELL + CELL / 2, T.p[S.board[r][c]] || T.ink, 14, 160);
     S.board[r][c] = 0; S.ids[r][c] = 0; S.crk[r][c] = 0; S.fx[r][c] = 0; S.crm[r][c] = 0;
-    S.climber.stuckClock = 0; STATS.broken++;
+    S.climber.stuckClock = 0; S.climber.drillUses = (S.climber.drillUses || 0) + 1; STATS.broken++;
     S.shake = Math.min(12, S.shake + 4); sfx('crumble'); say(pick(SAY.smash), 1.5);
     // if another block still has him boxed in, he goes straight on to it
     const C = S.climber;
@@ -1055,7 +1062,9 @@
         break;
       case 'button': {
         // pull out the box, slap the button, beam out, beam in on top of the stack
+        const wasIdea = C.btnT < 0;
         C.btnT += dt; C.vx = 0;
+        if (wasIdea && C.btnT >= 0) say(pick(SAY.button), 1.3);
         if (!supportUnder(C.x, C.y)) { toAir(); break; }
         if (C.btnT >= 0.75 && !C.pressed) { C.pressed = true; sfx('beep'); }
         if (C.btnT >= 1.05 && !C.zapped) {
@@ -1066,7 +1075,7 @@
           const tp = teleportSpot();
           if (tp) { C.x = tp.x; C.y = tp.y; }
           C.state = 'ground'; C.arriveT = 0.7; C.pressed = C.zapped = false;
-          C.intent = null; C.think = 0.4; C.trapT = 0; C.stuckClock = 0; C.boxedIn = false;
+          C.intent = null; C.think = 0.4; C.trapT = 0; C.stuckClock = 0; C.boxedIn = false; C.drillUses = 0;
           for (let i = 0; i < 3; i++) addParts(C.x, C.y - 10 - i * 14, i % 2 ? T.accent : T.p.I, 6, 80);
           sfx('zap'); say(pick(SAY.arrive), 1.4);
         }
@@ -3186,7 +3195,7 @@
     if (idleOnGround(C) && Math.random() < 0.35) startPP(pick(['pp_scratch', 'pp_stretch', 'pp_scratch']));
     moreMood(C, m);
     const mood = pick(m);
-    if (MOOD_SAY[mood] && C.sayT <= 0 && Math.random() < 0.45)
+    if (MOOD_SAY[mood] && C.sayT <= 0 && idleOnGround(C) && !C.digging && Math.random() < 0.45)
       say(mood === 'pp3_leanWall' ? outfitLine(C, 'leanSay', MOVE_SAY.lean) : pick(MOVE_SAY[MOOD_SAY[mood]]), 1.6);
     return mood;
   }
@@ -4459,7 +4468,7 @@
         if (C.state === 'pull') t = C.pullT;
         break;
       }
-      case 'button': name = 'idle'; break;
+      case 'button': if (C.btnT < 0) { name = 'pp3_idea'; t = C.btnT + 1.1; } else name = 'idle'; break;
       case 'climb': if (C.restUntil && C.t < C.restUntil) { name = 'pp3_climbRest'; break; } name = 'climb'; speed = (26 + 3 * (S.level - 1) + C.grit) / 37; break;
       case 'dazed': name = 'dazed'; break;
       case 'squash':
@@ -4553,10 +4562,21 @@
       drill = { hx, hy, tipX, tipY, ax, ay, px, py, f };
     }
     let btn = null, alpha = 1;
-    if (C.state === 'button') {
+    if (C.state === 'button' && C.btnT < 0.3 && C.btnT > -0.5) {
+      // the light bulb: it pops on over his head
+      const k = Math.min(1, (C.btnT + 0.5) / 0.12), lx = P.head[0], ly = P.head[1] - 17 - 3 * k;
+      ctx.save(); ctx.globalAlpha *= C.btnT > 0.1 ? Math.max(0, 1 - (C.btnT - 0.1) / 0.2) : 1;
+      ctx.lineWidth = 1.3; ctx.strokeStyle = T.ink; ctx.fillStyle = '#ffd84a';
+      ctx.beginPath(); ctx.arc(lx, ly, 5 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = T.muted; ctx.fillRect(lx - 2.5 * k, ly + 4.5 * k, 5 * k, 3 * k);
+      if (k >= 1) for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.5; ctx.beginPath(); ctx.moveTo(lx + Math.cos(a) * 7.5, ly + Math.sin(a) * 7.5); ctx.lineTo(lx + Math.cos(a) * 11, ly + Math.sin(a) * 11); ctx.stroke(); }
+      ctx.restore();
+    }
+    if (C.state === 'button' && C.btnT >= 0) {
       const f = P.f || 1, t = C.btnT;
-      const out = Math.min(1, t / 0.35);                                 // box comes out
-      const bx = P.neck[0] + f * (4 + 8 * out), by = P.neck[1] + 14 - 2 * out;
+      const out = Math.min(1, t / 0.35);                                 // out of his pocket, up to his chest
+      const px0 = P.hip[0] + f * 3, py0 = P.hip[1] + 2;
+      const bx = px0 + (P.neck[0] + f * 12 - px0) * out, by = py0 + (P.neck[1] + 12 - py0) * out;
       const sx = P.neck[0], sy = P.neck[1] + 3;
       P.rHand = [bx + f * 1, by + 5]; P.rElbow = [(sx + P.rHand[0]) / 2 - f * 2, (sy + P.rHand[1]) / 2 + 4];
       // the other hand winds up, then slaps down on the button
