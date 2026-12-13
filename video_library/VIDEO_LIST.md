@@ -1,6 +1,6 @@
 # Video list
 
-**18 of 32 videos have all four versions.** Videos marked "Not here yet" say why.
+**30 of 32 videos have all four versions.** Videos marked "Not here yet" say why.
 
 Every video in `video_library/` on branch `claude/video-library` of `whozeek/shark-game`. Each **download** link gets the file directly.
 
@@ -9,6 +9,8 @@ Each video has four 1080p versions:
 - **YouTube, full:** 1920x1080, the whole video.
 - **TikTok / Reels, full:** 1080x1920, the whole video. Words and key pictures sit inside the area TikTok and Instagram leave clear (below the top bar, left of the like/comment/share buttons, above the caption).
 - **YouTube, 60-second short** and **TikTok / Reels, 60-second short:** the opening minute, cut on a pause and faded out so it doesn't stop mid-sentence.
+
+The original files the what-if chat sent over are kept as they are in `video_library/incoming/what_if/`.
 
 
 ## What If
@@ -50,50 +52,105 @@ Each video has four 1080p versions:
 
 ### 6. What If Everyone Lived in One Building?
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 2:10 | `video_library/what_if/what_if_one_building/what_if_one_building_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_one_building/what_if_one_building_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 2:10 | `video_library/what_if/what_if_one_building/what_if_one_building_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_one_building/what_if_one_building_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:56 | `video_library/what_if/what_if_one_building/what_if_one_building_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_one_building/what_if_one_building_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:56 | `video_library/what_if/what_if_one_building/what_if_one_building_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_one_building/what_if_one_building_vertical_60s.mp4) |
 
 ### 7. What If Zeek and J Got Rich?
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 4:11 | `video_library/what_if/what_if_zeek_and_j_got_rich/what_if_zeek_and_j_got_rich_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_zeek_and_j_got_rich/what_if_zeek_and_j_got_rich_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 4:11 | `video_library/what_if/what_if_zeek_and_j_got_rich/what_if_zeek_and_j_got_rich_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_zeek_and_j_got_rich/what_if_zeek_and_j_got_rich_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:59 | `video_library/what_if/what_if_zeek_and_j_got_rich/what_if_zeek_and_j_got_rich_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_zeek_and_j_got_rich/what_if_zeek_and_j_got_rich_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:59 | `video_library/what_if/what_if_zeek_and_j_got_rich/what_if_zeek_and_j_got_rich_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_zeek_and_j_got_rich/what_if_zeek_and_j_got_rich_vertical_60s.mp4) |
 
 ### 8. What If Everyone Lived in Their Own World? Part 1
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 3:47 | `video_library/what_if/what_if_own_world_part_1/what_if_own_world_part_1_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_1/what_if_own_world_part_1_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 3:47 | `video_library/what_if/what_if_own_world_part_1/what_if_own_world_part_1_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_1/what_if_own_world_part_1_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 1:00 | `video_library/what_if/what_if_own_world_part_1/what_if_own_world_part_1_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_1/what_if_own_world_part_1_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 1:00 | `video_library/what_if/what_if_own_world_part_1/what_if_own_world_part_1_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_1/what_if_own_world_part_1_vertical_60s.mp4) |
 
 ### 9. What If Everyone Lived in Their Own World? Part 2
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 2:45 | `video_library/what_if/what_if_own_world_part_2/what_if_own_world_part_2_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_2/what_if_own_world_part_2_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 2:45 | `video_library/what_if/what_if_own_world_part_2/what_if_own_world_part_2_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_2/what_if_own_world_part_2_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:55 | `video_library/what_if/what_if_own_world_part_2/what_if_own_world_part_2_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_2/what_if_own_world_part_2_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:55 | `video_library/what_if/what_if_own_world_part_2/what_if_own_world_part_2_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_2/what_if_own_world_part_2_vertical_60s.mp4) |
 
 ### 10. What If Everyone Lived in Their Own World? Part 3
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 2:42 | `video_library/what_if/what_if_own_world_part_3/what_if_own_world_part_3_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_3/what_if_own_world_part_3_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 2:42 | `video_library/what_if/what_if_own_world_part_3/what_if_own_world_part_3_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_3/what_if_own_world_part_3_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:56 | `video_library/what_if/what_if_own_world_part_3/what_if_own_world_part_3_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_3/what_if_own_world_part_3_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:56 | `video_library/what_if/what_if_own_world_part_3/what_if_own_world_part_3_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_own_world_part_3/what_if_own_world_part_3_vertical_60s.mp4) |
 
 ### 11. What If Everyone Woke Up 30 Years Older?
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 3:30 | `video_library/what_if/what_if_30_years_older/what_if_30_years_older_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_30_years_older/what_if_30_years_older_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 3:30 | `video_library/what_if/what_if_30_years_older/what_if_30_years_older_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_30_years_older/what_if_30_years_older_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:58 | `video_library/what_if/what_if_30_years_older/what_if_30_years_older_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_30_years_older/what_if_30_years_older_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:58 | `video_library/what_if/what_if_30_years_older/what_if_30_years_older_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_30_years_older/what_if_30_years_older_vertical_60s.mp4) |
 
 ### 12. What If Everyone Woke Up 30 Years Younger?
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 3:36 | `video_library/what_if/what_if_30_years_younger/what_if_30_years_younger_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_30_years_younger/what_if_30_years_younger_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 3:36 | `video_library/what_if/what_if_30_years_younger/what_if_30_years_younger_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_30_years_younger/what_if_30_years_younger_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:57 | `video_library/what_if/what_if_30_years_younger/what_if_30_years_younger_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_30_years_younger/what_if_30_years_younger_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:57 | `video_library/what_if/what_if_30_years_younger/what_if_30_years_younger_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_30_years_younger/what_if_30_years_younger_vertical_60s.mp4) |
 
 ### 13. What If Time Stood Still?
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 4:01 | `video_library/what_if/what_if_time_stood_still/what_if_time_stood_still_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_time_stood_still/what_if_time_stood_still_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 4:01 | `video_library/what_if/what_if_time_stood_still/what_if_time_stood_still_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_time_stood_still/what_if_time_stood_still_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:57 | `video_library/what_if/what_if_time_stood_still/what_if_time_stood_still_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_time_stood_still/what_if_time_stood_still_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:57 | `video_library/what_if/what_if_time_stood_still/what_if_time_stood_still_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_time_stood_still/what_if_time_stood_still_vertical_60s.mp4) |
 
 ### 14. What If Milo Moved to Bali with $5,000?
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 0:31 | `video_library/what_if/what_if_milo_moved_to_bali/what_if_milo_moved_to_bali_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_milo_moved_to_bali/what_if_milo_moved_to_bali_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 0:31 | `video_library/what_if/what_if_milo_moved_to_bali/what_if_milo_moved_to_bali_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_milo_moved_to_bali/what_if_milo_moved_to_bali_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:31 | `video_library/what_if/what_if_milo_moved_to_bali/what_if_milo_moved_to_bali_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_milo_moved_to_bali/what_if_milo_moved_to_bali_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:31 | `video_library/what_if/what_if_milo_moved_to_bali/what_if_milo_moved_to_bali_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/what_if/what_if_milo_moved_to_bali/what_if_milo_moved_to_bali_vertical_60s.mp4) |
 
 
 ## Milo
 
 ### 15. Milo in Brickington
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 3:48 | `video_library/milo/milo_in_brickington/milo_in_brickington_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milo_in_brickington/milo_in_brickington_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 3:48 | `video_library/milo/milo_in_brickington/milo_in_brickington_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milo_in_brickington/milo_in_brickington_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:58 | `video_library/milo/milo_in_brickington/milo_in_brickington_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milo_in_brickington/milo_in_brickington_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:58 | `video_library/milo/milo_in_brickington/milo_in_brickington_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milo_in_brickington/milo_in_brickington_vertical_60s.mp4) |
 
 ### 16. Milo on Earth
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 3:49 | `video_library/milo/milo_on_earth/milo_on_earth_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milo_on_earth/milo_on_earth_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 3:49 | `video_library/milo/milo_on_earth/milo_on_earth_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milo_on_earth/milo_on_earth_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:57 | `video_library/milo/milo_on_earth/milo_on_earth_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milo_on_earth/milo_on_earth_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:57 | `video_library/milo/milo_on_earth/milo_on_earth_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milo_on_earth/milo_on_earth_vertical_60s.mp4) |
 
 ### 17. Milo's Hole, Part 1
 
@@ -115,7 +172,12 @@ Each video has four 1080p versions:
 
 ### 19. Milo's Hole, Part 3
 
-**Not here yet.** Waiting on the copy from the what-if chat.
+| Version | Size | Length | File | Download |
+|---|---|---|---|---|
+| YouTube, full | 1920x1080 | 4:00 | `video_library/milo/milos_hole_part_3/milos_hole_part_3_youtube_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milos_hole_part_3/milos_hole_part_3_youtube_full.mp4) |
+| TikTok / Reels, full | 1080x1920 | 4:00 | `video_library/milo/milos_hole_part_3/milos_hole_part_3_vertical_full.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milos_hole_part_3/milos_hole_part_3_vertical_full.mp4) |
+| YouTube, 60-second short | 1920x1080 | 0:55 | `video_library/milo/milos_hole_part_3/milos_hole_part_3_youtube_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milos_hole_part_3/milos_hole_part_3_youtube_60s.mp4) |
+| TikTok / Reels, 60-second short | 1080x1920 | 0:55 | `video_library/milo/milos_hole_part_3/milos_hole_part_3_vertical_60s.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/video-library/video_library/milo/milos_hole_part_3/milos_hole_part_3_vertical_60s.mp4) |
 
 
 ## Atlantis: The War Below
