@@ -5,8 +5,8 @@
 'use strict';
 const RAMP={
  curve:{
-  perDay:[[0,40],[.06,60],[.2,110],[.4,220],[.6,360],[.8,520],[1,720]],      // riders spawned per day: the main demand knob
-  patience:[[0,150],[.2,140],[.5,115],[.8,95],[1,80]],                            // seconds of patience (lower is harder)
+  perDay:[[0,40],[.06,65],[.2,125],[.4,245],[.6,395],[.8,560],[1,760]],      // riders spawned per day: the main demand knob
+  patience:[[0,150],[.2,136],[.5,110],[.8,92],[1,78]],                            // seconds of patience (lower is harder)
   cash:[[0,9000],[.3,12500],[.6,17000],[1,25000]],                             // opening cash
   sat:[[0,.5],[.15,.62],[.5,.76],[1,.86]],                                     // share of riders that must arrive
   gaveShare:[[0,.6],[.2,.42],[.5,.2],[1,.1]],                                  // share of all riders allowed to give up

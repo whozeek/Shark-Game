@@ -1452,8 +1452,8 @@ Object.assign(WG,{district,ARCH,Ctx,grow,growOne,spine});
 'use strict';
 const RAMP={
  curve:{
-  perDay:[[0,40],[.06,60],[.2,110],[.4,220],[.6,360],[.8,520],[1,720]],      // riders spawned per day: the main demand knob
-  patience:[[0,150],[.2,140],[.5,115],[.8,95],[1,80]],                            // seconds of patience (lower is harder)
+  perDay:[[0,40],[.06,65],[.2,125],[.4,245],[.6,395],[.8,560],[1,760]],      // riders spawned per day: the main demand knob
+  patience:[[0,150],[.2,136],[.5,110],[.8,92],[1,78]],                            // seconds of patience (lower is harder)
   cash:[[0,9000],[.3,12500],[.6,17000],[1,25000]],                             // opening cash
   sat:[[0,.5],[.15,.62],[.5,.76],[1,.86]],                                     // share of riders that must arrive
   gaveShare:[[0,.6],[.2,.42],[.5,.2],[1,.1]],                                  // share of all riders allowed to give up
@@ -1912,7 +1912,7 @@ function wdFarGround(quad,pos,col){
   const lay=worldLayout();if(!lay.wd||!lay.far.length)return;
   const W=wdInit(),polys=[];
   for(const s of W.F.seas)polys.push(s.poly);for(const s of W.F.lakes)polys.push(s.poly);for(const s of W.F.rivers)polys.push(s.poly);
-  const C=lin('#2b7ea3');
+  const C=lin('#1d5b73');
   for(const f of lay.far){
     const r=wdLoc(lay,f.ax,f.ay,f.w,f.h),P=groundPal(LEVELS[f.idx]);
     quad(r.x,r.y,r.x+r.w,r.y+r.h,-.42,P.lot||P.base);
@@ -6052,6 +6052,27 @@ function routeTap(n){
   if(!st){const ns=addStop(n.id);if(!ns)return;ns.popT=performance.now()}
   r.stops.push(n.id);recalcRoute(r);r._grow=performance.now();fx.ring(n.x,n.y,r.color,34);snd('pop');haptic(10);netChanged();
 }
+/* Quick route: one tap builds a sensible route. Uses stops that have no route yet (busiest first, chained nearest-to-nearest, up to 4); if there are fewer than 2 it places new stops by the homes and workplaces that nothing serves yet. */
+function quickRoute(){
+  if(!G.city||G.over||G.modal)return;
+  if(G.routes.length>=maxRoutes()){toast('Maximum of '+maxRoutes()+' routes.');return}
+  const N=G.city.nodes,near=(list,skip)=>{let best=null,bd=1e9;for(const o of list){if(nearDist([...G.stops.values()],o.x,o.y)<95)continue;for(const n of N){if(!n.alive||n.noStop||G.stops.has(n.id)||(skip&&skip.includes(n.id)))continue;const d=Math.hypot(n.x-o.x,n.y-o.y);if(d<bd){bd=d;best=n}}}return best};
+  let free=[...G.stops.values()].filter(st=>!routesAt(st.id).length).sort((a,b)=>b.waiters.length-a.waiters.length);
+  pushUndo();
+  const ids=free.slice(0,4).map(s=>s.id);
+  if(ids.length<2){
+    const placed=[];
+    for(const list of[G.city.homes,G.city.works]){if(ids.length+placed.length>=2)break;const n=near(list,placed.map(x=>x.id));if(n){const st=addStop(n.id);if(!st)return;st.popT=performance.now();placed.push(n)}}
+    for(const n of placed)ids.push(n.id);
+    if(ids.length<2){toast('No spare spot for a quick route. Tap stops yourself with the Route tool.',2600);return}
+  }
+  const A=ids.shift(),order=[A];
+  while(ids.length){const l=G.city.nodes[order[order.length-1]];let bi=0,bd=1e9;ids.forEach((id,i)=>{const n=G.city.nodes[id],d=Math.hypot(n.x-l.x,n.y-l.y);if(d<bd){bd=d;bi=i}});order.push(ids.splice(bi,1)[0])}
+  const r=newRoute(order);r._grow=performance.now();
+  const ok=addBus(r);if(!ok)toast(r.name+' is ready but has no bus yet. Add one in the Buses panel when you have cash.',3000);
+  else toast(r.name+' is running with '+order.length+' stops. Tap Route stops to extend it, or Quick route for another.',3200);
+  ui.sel={type:'route',id:r.id};snd('pop');haptic(18);netChanged();ui.dirty=true;
+}
 function finishDrawing(){const id=ui.drawing&&ui.drawing.routeId;ui.drawing=null;ui.newRt=false;setTool('select');if(id){ui.sheet=true;toast('Use + and − to add or remove buses.')}ui.dirty=true}
 function undoDraw(){
   const d=ui.drawing;if(!d)return;
@@ -9733,7 +9754,7 @@ function hintText(){
   if(ui.follow){const fb=G.buses.find(x=>x.id===ui.follow);return'Following '+(fb&&fb.drv?fb.drv.name+' ('+DRV_TITLE[drvLevel(fb.drv)-1]+', level '+drvLevel(fb.drv)+')':'a bus')+'. Drag the map to stop following.'}
   if(G.pendingNext)return'Press ▶ to start the next day. Edit routes first if you like.';
   if(ui.tool==='stop')return'Tap a road junction to place a stop ($'+PRICE.stop+'). Tap an existing stop to select it.';
-  if(ui.tool==='route'){const d=ui.drawing;return d?(d.routeId===null?'Tap a second stop to create the route.':'Tap the next stop, or press Done.'):'Tap a stop or junction to start a route. Tap the last stop of a route to keep extending it.'}
+  if(ui.tool==='route'){const d=ui.drawing;return d?(d.routeId===null?'Tap a second stop to create the route.':'Tap the next stop, or press Done.'):'Tap a stop or junction to start a route, or press Quick route. Tap the last stop of a route to keep extending it.'}
   let nr=0;for(const st of G.stops.values())for(const c of st.waiters)if(c.noRoute)nr++;
   if(nr>=3)return nr+' riders can\'t reach their destination. Connect stops to the business district.';
   if(G.paused&&!G.modal)return'Paused. Edit freely, then press ▶.';
@@ -9773,9 +9794,10 @@ function refreshUI(){
     if(!keep)sh.innerHTML=html;
     if(fqa){const n=$('#fq');if(n){try{n.focus({preventScroll:true});n.setSelectionRange(n.value.length,n.value.length)}catch(e){}}}
   }
-  const db=$('#drawbar'),d=ui.drawing;db.hidden=!(d||ui.shape||ui.placeStation);
+  const db=$('#drawbar'),d=ui.drawing;db.hidden=!(d||ui.shape||ui.placeStation||(ui.tool==='route'));
   if(ui.placeStation){db.innerHTML='<span class="txt">Tap a junction for the station</span><button class="go" data-act="netcancel">Cancel</button>'}
   else if(ui.shape){const r=G.routes.find(x=>x.id===ui.shape);db.innerHTML='<span class="txt">Shaping '+(r?esc(r.name):'route')+'</span><button data-act="clearshape">Reset bends</button><button class="go" data-act="doneshape">Done</button>'}
+  else if(!d){db.innerHTML='<span class="txt">Tap stops to draw a route</span><button class="go" data-act="quickroute">Quick route</button>'}
   else if(d){
     const r=d.routeId!==null?G.routes.find(x=>x.id===d.routeId):null;
     db.innerHTML='<span class="txt">'+(r?esc(r.name)+' · '+r.stops.length+' stops':'New route · tap 2nd stop')+'</span><button data-act="undo">Undo</button>'+(r?'<button data-act="newroute">New route</button>':'')+'<button class="go" data-act="done">Done</button>';
@@ -10001,6 +10023,7 @@ document.addEventListener('click',e=>{
     case'delroute':if(route){deleteRoute(route)}break;
     case'newroute':ui.drawing=null;ui.newRt=true;ui.sel=null;toast('Tap a stop to start a new route from it.');ui.dirty=true;break;
     case'done':finishDrawing();break;
+    case'quickroute':quickRoute();break;
     case'rmstop':if(ui.sel&&ui.sel.type==='stop'){removeStop(ui.sel.id);ui.sel=null;ui.dirty=true}break;
     case'closecard':ui.sel=null;ui.dirty=true;break;
   }
