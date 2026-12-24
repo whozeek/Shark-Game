@@ -161,6 +161,9 @@ This file is rebuilt automatically by the content agents after every run, so the
 | 154 | 2026-12-26 | 12:00 PM | short | The Moving Help | `moraloop_ads/trends/t064_the_moving_help.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/trends/t064_the_moving_help.mp4) |
 | 155 | 2026-12-27 | 12:00 PM | short | The Concert Ticket | `moraloop_ads/trends/t065_the_concert_ticket.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/trends/t065_the_concert_ticket.mp4) |
 | 156 | 2026-12-28 | 12:00 PM | short | The Long Commute | `moraloop_ads/trends/t066_the_long_commute.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/trends/t066_the_long_commute.mp4) |
+| 157 | 2026-12-29 | 12:30 PM | loop short | The Ex | `moraloop_ads/loops/l061_the_ex.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/loops/l061_the_ex.mp4) |
+| 158 | 2026-12-30 | 12:30 PM | loop short | The Old Secret | `moraloop_ads/loops/l062_the_old_secret.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/loops/l062_the_old_secret.mp4) |
+| 159 | 2026-12-31 | 4:00 PM | long | The Ex: Chain of Events | `moraloop_ads/long/the_ex_chain_of_events.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/long/the_ex_chain_of_events.mp4) |
 
 ## Captions
 
@@ -1566,5 +1569,32 @@ Video: `moraloop_ads/trends/t066_the_long_commute.mp4`
 A new job pays a lot more, but it’s 45 minutes each way. Right now you walk to work. Higher pay, or the short commute? What would you do? 👇
 More questions like this on Moraloop. Coming soon.
 #moraloop #whatwouldyoudo #moraldilemma #claymation #career #commute #worklife
+```
+
+### 157. 2026-12-29 12:30 PM: The Ex (loop short)
+Video: `moraloop_ads/loops/l061_the_ex.mp4`
+
+```
+Your partner is crying. When you ask why, they say their ex just died. Do you feel a way and say something, or does it not bother you? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #relationships #couples #exes
+```
+
+### 158. 2026-12-30 12:30 PM: The Old Secret (loop short)
+Video: `moraloop_ads/loops/l062_the_old_secret.mp4`
+
+```
+Your best friend cheated once, two years ago, and only told you. Now their fiancé texts you: is there anything I should know before the wedding? Keep the secret, or tell? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #friendship #secrets #wedding
+```
+
+### 159. 2026-12-31 4:00 PM: The Ex: Chain of Events (long)
+Video: `moraloop_ads/long/the_ex_chain_of_events.mp4`
+
+```
+Your partner's ex died. Then comes the funeral, a box of old letters, and the ex's birthday landing on your anniversary. Four choices, one relationship. What would you do at each step? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #relationships #couples #storytime
 ```
 
