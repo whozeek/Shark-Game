@@ -17,6 +17,9 @@ export const PRIM = {
   cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1),
   cone: new THREE.ConeGeometry(0.5, 1, 8, 1),
   sphere: new THREE.SphereGeometry(0.5, 8, 6),
+  ball: new THREE.SphereGeometry(0.5, 12, 9),
+  // rounded bar (limbs, bodies): domed ends, one unit tall and wide
+  bar: new THREE.LatheGeometry([[0.0001, -0.5], [0.28, -0.47], [0.44, -0.4], [0.5, -0.28], [0.5, 0.28], [0.44, 0.4], [0.28, 0.47], [0.0001, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 9),
   plane: new THREE.PlaneGeometry(1, 1),
 };
 

@@ -8,20 +8,26 @@ const SKIN = ['#f1d3bd', '#e5b896', '#c98e68', '#a86f4c', '#8a5537', '#5e3a26', 
 const HAIR = ['#141110', '#2a1d16', '#3e2a1e', '#5a3c26', '#8a5a34', '#b88a52', '#d9c08a', '#8d8a86', '#c4c0bb', '#6b2b1e'];
 const COATS = ['#1f2a3a', '#2b2b2e', '#a8835a', '#4a4f36', '#5c1f2a', '#3a3f45', '#8a6a2a', '#22352b', '#6a6e74', '#7a3b2e', '#384a63', '#c9b79a', '#1a1a1c', '#5a4a6a', '#9a3a3a', '#d8d2c4'];
 const PANTS = ['#1c2433', '#121214', '#3a3a3e', '#2c3a52', '#5a4e3c', '#2a2420', '#40362a', '#4a4a50'];
+const SHOES = ['#141210', '#1c1a1a', '#3a2416', '#d8d6d0', '#141210', '#5a3a22', '#26303c'];
 const UMB = ['#141416', '#141416', '#141416', '#1c2a44', '#7a1820', '#2a3a2a', '#d8d0bf', '#e0b020', '#3a2a4a', '#1a3a4a', '#b8405a', '#2f6aa8'];
 const WAGASA = ['#b8302a', '#2b3a6a', '#c88a3a', '#1c1c1c', '#8a2a4a', '#3a5a3a'];
 
-function capsule(r, len, seg = 6) {
-  const g = new THREE.CapsuleGeometry(r, len, 3, seg);
-  g.translate(0, -(len / 2 + r), 0);
-  return g;
+const lathe = (pts, seg = 10) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+/** Tapered limb hanging from its joint at the origin; both ends are domed so bent joints never gap. */
+function limb(r0, r1, L, seg = 9) {
+  const p = [];
+  for (let k = 0; k <= 3; k++) { const a = k / 3 * Math.PI / 2; p.push([Math.max(0.0001, Math.cos(a) * r1), -L - Math.sin(a) * r1]); }
+  p.reverse();
+  p.push([(r0 + r1) * 0.53, -L * 0.45]);
+  for (let k = 0; k <= 3; k++) { const a = k / 3 * Math.PI / 2; p.push([Math.max(0.0001, Math.cos(a) * r0), Math.sin(a) * r0]); }
+  return lathe(p, seg);
 }
 
 function buildPartGeos() {
-  const torso = new THREE.CapsuleGeometry(0.155, 0.27, 3, 8);
-  torso.translate(0, 0.29, 0); torso.scale(1.15, 1, 0.72);
-  const coat = new THREE.CylinderGeometry(0.19, 0.25, 0.42, 8, 1, true); coat.translate(0, -0.15, 0);
-  coat.scale(1, 1, 0.75);
+  // jacket: hem, waist, chest and sloping shoulders up to a collar
+  const torso = lathe([[0.0001, -0.07], [0.15, -0.07], [0.165, 0.0], [0.15, 0.14], [0.162, 0.3], [0.178, 0.42], [0.165, 0.5], [0.115, 0.555], [0.066, 0.585], [0.06, 0.635], [0.0001, 0.635]], 14);
+  torso.scale(1.14, 1, 0.72);
+  const coat = lathe([[0.235, -0.4], [0.225, -0.3], [0.185, -0.02], [0.172, 0.08]], 14); coat.scale(1.08, 1, 0.78);
   const head = new THREE.SphereGeometry(0.105, 10, 8); head.scale(0.92, 1.1, 1);
   const neck = new THREE.CylinderGeometry(0.045, 0.05, 0.08, 6);
   const hairShort = new THREE.SphereGeometry(0.115, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55); hairShort.scale(0.95, 1.05, 1.05); hairShort.translate(0, 0.015, -0.01);
@@ -31,11 +37,13 @@ function buildPartGeos() {
   const bun = mergeSimple([hairShort.clone(), new THREE.SphereGeometry(0.055, 8, 6).translate(0, 0.08, -0.09)]);
   const beanie = new THREE.SphereGeometry(0.122, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5); beanie.scale(1, 1.15, 1);
   const cap = mergeSimple([beanie.clone(), new THREE.BoxGeometry(0.16, 0.015, 0.1).translate(0, 0.0, 0.12)]);
-  const upperArm = capsule(0.048, 0.22);
-  const foreArm = mergeSimple([capsule(0.042, 0.2), new THREE.SphereGeometry(0.045, 6, 5).translate(0, -0.3, 0.01)]);
-  const thigh = capsule(0.072, 0.3);
-  const shin = mergeSimple([capsule(0.058, 0.32), new THREE.BoxGeometry(0.09, 0.07, 0.24).translate(0, -0.43, 0.05)]);
-  const canopy = new THREE.ConeGeometry(0.58, 0.26, 8, 1, true); canopy.translate(0, 0.13, 0);
+  const upperArm = limb(0.064, 0.05, 0.31);
+  const foreArm = limb(0.05, 0.04, 0.24);
+  const hand = new THREE.SphereGeometry(0.042, 8, 6); hand.scale(0.75, 1.35, 1); hand.translate(0, -0.31, 0.008);
+  const thigh = limb(0.092, 0.066, 0.44);
+  const shin = limb(0.066, 0.05, 0.41);
+  const shoe = new THREE.SphereGeometry(0.055, 10, 7); shoe.scale(0.88, 0.82, 2.35); shoe.translate(0, -0.445, 0.05);
+  const canopy = lathe([[0.6, 0.0], [0.53, 0.075], [0.41, 0.155], [0.25, 0.22], [0.1, 0.255], [0.0001, 0.265]], 8);
   const canopyTop = new THREE.CylinderGeometry(0.012, 0.012, 0.12, 4); canopyTop.translate(0, 0.32, 0);
   const umbrella = mergeSimple([canopy, canopyTop]);
   const shaft = new THREE.CylinderGeometry(0.009, 0.009, 0.78, 4); shaft.translate(0, 0.39, 0);
@@ -50,7 +58,7 @@ function buildPartGeos() {
   const cupL = new THREE.CylinderGeometry(0.045, 0.045, 0.035, 10).rotateZ(Math.PI / 2).translate(0.118, 0.0, 0);
   const cupR = new THREE.CylinderGeometry(0.045, 0.045, 0.035, 10).rotateZ(Math.PI / 2).translate(-0.118, 0.0, 0);
   const phones = mergeSimple([band, cupL, cupR]);
-  return { torso, coat, head, neck, hairShort, hairL, bun, cap, upperArm, foreArm, thigh, shin, umbrella, shaft, folded, bag, dogBody, dogHead, dogLeg, dogTail, phones };
+  return { torso, coat, head, neck, hairShort, hairL, bun, cap, upperArm, foreArm, hand, thigh, shin, shoe, umbrella, shaft, folded, bag, dogBody, dogHead, dogLeg, dogTail, phones };
 }
 
 function mergeSimple(geos) {
@@ -102,7 +110,7 @@ export class Crowd {
     this.M = {
       torso: mk('torso', geos.torso, N), coat: mk('coat', geos.coat, N), head: mk('head', geos.head, N), neck: mk('neck', geos.neck, N),
       hair0: mk('hair0', geos.hairShort, N), hair1: mk('hair1', geos.hairL, N), hair2: mk('hair2', geos.bun, N), hair3: mk('hair3', geos.cap, N),
-      uArm: mk('uarm', geos.upperArm, N * 2), fArm: mk('farm', geos.foreArm, N * 2), thigh: mk('thigh', geos.thigh, N * 2), shin: mk('shin', geos.shin, N * 2),
+      uArm: mk('uarm', geos.upperArm, N * 2), fArm: mk('farm', geos.foreArm, N * 2), thigh: mk('thigh', geos.thigh, N * 2), shin: mk('shin', geos.shin, N * 2), hand: mk('hand', geos.hand, N * 2), shoe: mk('shoe', geos.shoe, N * 2),
       umb: mk('umb', geos.umbrella, N, umbMat), shaft: mk('shaft', geos.shaft, N), folded: mk('folded', geos.folded, N), bag: mk('bag', geos.bag, N),
       dogBody: mk('dogb', geos.dogBody, N * 2), dogHead: mk('dogh', geos.dogHead, N * 2), dogLeg: mk('dogl', geos.dogLeg, N * 8), dogTail: mk('dogt', geos.dogTail, N * 2),
       phones: mk('phones', geos.phones, N),
@@ -143,7 +151,10 @@ export class Crowd {
     const skin = c.set(r.pick(SKIN)).clone();
     M.head.setColorAt(a.i, skin); M.neck.setColorAt(a.i, skin);
     for (let k = 0; k < 2; k++) M.fArm.setColorAt(a.i * 2 + k, a.coatLong || r.chance(0.7) ? coat : skin);
+    for (let k = 0; k < 2; k++) M.hand.setColorAt(a.i * 2 + k, skin);
     const pants = c.set(r.pick(PANTS)).clone();
+    const shoe = c.set(SHOES[a.i % SHOES.length]).clone();
+    for (let k = 0; k < 2; k++) M.shoe.setColorAt(a.i * 2 + k, shoe);
     for (let k = 0; k < 2; k++) { M.thigh.setColorAt(a.i * 2 + k, pants); M.shin.setColorAt(a.i * 2 + k, pants); }
     const hair = c.set(a.hair === 3 ? r.pick(['#1f2a3a', '#7a1f24', '#2b2b2b', '#c9b79a', '#3a5a3a', '#d8a020']) : r.pick(HAIR)).clone();
     for (let k = 0; k < 4; k++) M['hair' + k].setColorAt(a.i, hair);
@@ -168,6 +179,10 @@ export class Crowd {
     this.active = 0;
     this.exits = graph.nodes.filter((n) => n.exit && n.edges.length);
     this.walkEdges = graph.edges.filter((e) => !e.dead && e.kind === 'walk');
+    // a busy spot (such as a big crossing) keeps a crowd of its own
+    const hub = graph.hub;
+    this.hubEdges = hub ? this.walkEdges.filter((e) => this.hubDist(e) < hub.r) : [];
+    for (const a of this.agents) a.regular = this.hubEdges.length > 0 && a.i % 5 < 3; // these stay around it
   }
   flagColors() { for (const k in this.M) if (this.M[k].instanceColor) this.M[k].instanceColor.needsUpdate = true; }
 
@@ -219,7 +234,7 @@ export class Crowd {
     for (const k of ['torso', 'coat', 'head', 'neck', 'hair0', 'hair1', 'hair2', 'hair3', 'umb', 'shaft', 'folded', 'bag', 'dogBody', 'dogHead', 'dogTail', 'phones']) M[k].setMatrixAt(a.i, ZERO);
     for (const k of ['dogBody', 'dogHead', 'dogTail']) M[k].setMatrixAt(a.i + this.max, ZERO);
     for (let k = 0; k < 4; k++) M.dogLeg.setMatrixAt((a.i + this.max) * 4 + k, ZERO);
-    for (let k = 0; k < 2; k++) for (const p of ['uArm', 'fArm', 'thigh', 'shin']) M[p].setMatrixAt(a.i * 2 + k, ZERO);
+    for (let k = 0; k < 2; k++) for (const p of ['uArm', 'fArm', 'thigh', 'shin', 'hand', 'shoe']) M[p].setMatrixAt(a.i * 2 + k, ZERO);
     for (let k = 0; k < 4; k++) M.dogLeg.setMatrixAt(a.i * 4 + k, ZERO);
     const arr = this.leashGeo.attributes.position.array; arr.fill(0, a.i * 6, a.i * 6 + 6); arr.fill(0, (a.i + this.max) * 6, (a.i + this.max) * 6 + 6);
   }
@@ -238,7 +253,7 @@ export class Crowd {
       }
     }
     if (!e) {
-      e = r.pick(this.walkEdges);
+      e = r.pick(a.regular ? this.hubEdges : this.walkEdges);
       if (r.chance(0.5)) { a.from = e.a; a.to = e.b; } else { a.from = e.b; a.to = e.a; }
       a.s = r.f() * e.len;
     }
@@ -296,12 +311,23 @@ export class Crowd {
   }
   latFor(a, pref) { const [lo, hi] = this.band(a); return lo + (hi - lo) * Math.max(0, Math.min(1, pref)); }
 
+  hubDist(e) {
+    const A = this.graph.nodes[e.a], B = this.graph.nodes[e.b], h = this.graph.hub;
+    return Math.hypot((A.x + B.x) / 2 - h.x, (A.z + B.z) / 2 - h.z);
+  }
   nextEdge(a) {
     const G = this.graph; const r = this.rng;
     const node = G.nodes[a.to];
     if (node.exit && r.chance(0.85)) return 'exit';
     const options = node.edges.map((id) => G.edges[id]).filter((e) => !e.dead && e !== a.edge);
     if (!options.length) return a.edge;
+    if (a.regular) {
+      const h = G.hub;
+      if (Math.hypot(node.x - h.x, node.z - h.z) > h.r) return a.edge; // far enough: stroll back
+      const over = options.filter((e) => e.kind === 'cross' && this.hubDist(e) < h.r * 0.6);
+      if (over.length && a.edge.kind !== 'cross' && r.chance(0.85)) return r.weighted(over.map((e) => [e, e.axis === 'd' ? 1.6 : 1]));
+      if (over.length && a.edge.kind === 'cross' && r.chance(0.35)) return r.pick(over);
+    }
     // prefer continuing straight-ish and sidewalks over crossings
     const weights = options.map((e) => {
       const o = G.nodes[G.other(e, node.id)];
@@ -518,7 +544,7 @@ export class Crowd {
       const thighM = local(sgn * 0.095 * a.w, 0.93, 0, -hipA, 0, 0, 1, new THREE.Matrix4());
       put(M.thigh, i * 2 + k, thighM);
       const shinM = new THREE.Matrix4().multiplyMatrices(thighM, local(0, -0.44, 0, knee, 0, 0, 1, _tmp));
-      put(M.shin, i * 2 + k, shinM);
+      put(M.shin, i * 2 + k, shinM); put(M.shoe, i * 2 + k, shinM);
     }
     // arms (right arm holds the umbrella when open)
     for (let k = 0; k < 2; k++) {
@@ -531,7 +557,7 @@ export class Crowd {
       const shoulder = new THREE.Matrix4().multiplyMatrices(torsoM, local(sgn * 0.205 * a.w, 0.52, 0, sh, 0, roll, 1, _tmp));
       put(M.uArm, i * 2 + k, shoulder);
       const fore = new THREE.Matrix4().multiplyMatrices(shoulder, local(0, -0.31, 0, el, 0, 0, 1, _tmp));
-      put(M.fArm, i * 2 + k, fore);
+      put(M.fArm, i * 2 + k, fore); put(M.hand, i * 2 + k, fore);
       if (k === 1) {
         if (holding) {
           // umbrella shaft from the hand, canopy above the head

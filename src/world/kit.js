@@ -31,7 +31,7 @@ export function createMaterials(cb, q, opt = {}) {
   M.fabric = cb.track(patchWash(new THREE.MeshStandardMaterial({ map: T(makeStripes()), roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 0.05));
   M.fabricSolid = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 0.05));
   M.roof = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.95, vertexColors: true }), 0.02));
-  M.carPaint = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.4, vertexColors: true }), { strengthUniform: 'uReflCar', base: 0.08, rainbowAmt: 0.25 }));
+  M.carPaint = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.4, vertexColors: true }), { strengthUniform: 'uReflCar', base: 0.16, rainbowAmt: 0.25 }));
   M.carGlass = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ color: 0x0b0f15, roughness: 0.05, metalness: 0.5 }), { strengthUniform: 'uReflCar', base: 0.3, rainbowAmt: 0.45 }));
   M.rubber = cb.track(new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9, vertexColors: true }));
   M.water = cb.track(patchGround(new THREE.MeshStandardMaterial({ color: opt.water || 0x1b2a33, roughness: 0.1, vertexColors: true }), { puddleScale: 4, taps, pools: q.pools ?? 40 }));
@@ -430,7 +430,7 @@ export function streetlight(cb, x, z, yaw, style = 'nyc', o = {}) {
     cb.batch.box(M.bark, x, h / 2, z, 0.16, h, 0.16, 0x2b1d14);
     cb.batch.box(M.bark, x + dx * 0.4, h, z + dz * 0.4, 0.9, 0.08, 0.1, 0x2b1d14, -yaw);
     hx = x + dx * 0.7; hz = z + dz * 0.7; hy = h - 0.45;
-    cb.batch.prim('cyl', M.bulb, hx, hy, hz, 0.36, 0.55, 0.36, warm);
+    cb.batch.prim('cyl', M.bulbSoft, hx, hy, hz, 0.36, 0.55, 0.36, new THREE.Color(warm).multiplyScalar(0.7));
     cb.batch.prim('cyl', M.bark, hx, hy + 0.32, hz, 0.4, 0.06, 0.4, 0x1a1a1a);
   }
   const strength = o.strength ?? 1;
@@ -484,10 +484,11 @@ export function tree(cb, x, z, o = {}) {
     cb.batch.beam(M.bark, v3(x, trunkH * 0.85, z), v3(bx, by - r * 0.5, bz), 0.1 * s, 0x4a3a2c);
   }
   if (kind === 'willow') {
-    for (let k = 0; k < 26; k++) {
-      const a = rng.f() * Math.PI * 2, r = rng.range(1.0, 2.4) * s;
-      const tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r, ty = trunkH + rng.range(1.5, 2.8) * s;
-      cb.batch.beam(M.leaf, v3(tx, ty, tz), v3(tx + Math.cos(a) * 0.3, ty - rng.range(2.0, 3.4) * s, tz + Math.sin(a) * 0.3), 0.18, 0x5f8a45);
+    for (let k = 0; k < 22; k++) {
+      const a = rng.f() * Math.PI * 2, r = rng.range(1.1, 2.5) * s;
+      const ty = trunkH + rng.range(1.5, 2.8) * s, w = rng.range(0.9, 1.4) * s;
+      const c = new THREE.Color(0x6f9a4e).offsetHSL(rng.range(-0.02, 0.02), 0, rng.range(-0.06, 0.06));
+      addLeaf(cb, compose(x + Math.cos(a) * r, ty, z + Math.sin(a) * r, w, Math.min(ty - 0.7, rng.range(2.2, 3.6) * s), w, 0, a, 0), c, 9);
     }
   }
   if (o.pit !== false) {
@@ -509,25 +510,6 @@ function leafBlade(cb, a, b, w, color) {
   cb.batch.addGeometry(g, cb.mats.leaf, color);
 }
 
-const blobCache = [];
-function blobGeo(i) {
-  if (!blobCache[i]) {
-    const g = new THREE.IcosahedronGeometry(1, 1);
-    const p = g.attributes.position;
-    let seed = 1 + i * 7;
-    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const map = new Map();
-    for (let k = 0; k < p.count; k++) {
-      const key = `${p.getX(k).toFixed(3)},${p.getY(k).toFixed(3)},${p.getZ(k).toFixed(3)}`;
-      if (!map.has(key)) map.set(key, 0.78 + rnd() * 0.4);
-      const f = map.get(key);
-      p.setXYZ(k, p.getX(k) * f, p.getY(k) * f, p.getZ(k) * f);
-    }
-    g.computeVertexNormals();
-    blobCache[i] = g;
-  }
-  return blobCache[i].clone();
-}
 
 export function hydrant(cb, x, z, color = 0xb8322a) {
   const M = cb.mats;
@@ -744,28 +726,47 @@ export function staticPerson(cb, x, z, yaw, o = {}) {
   const s = o.scale ?? rng.range(0.92, 1.06);
   const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = fz, rz = -fx;
   const at = (fwd, up, right) => [x + fx * fwd * s + rx * right * s, y + up * s, z + fz * fwd * s + rz * right * s];
-  const box = (p, sx, sy, sz, col, pitch = 0) => cb.batch.box(M.paint, p[0], p[1], p[2], sx * s, sy * s, sz * s, col, yaw, pitch);
+  // rounded limb between two body points (forward, up, right)
+  const limb = (a, b, w, col) => {
+    const A = new THREE.Vector3(...at(...a)), B = new THREE.Vector3(...at(...b)), d = B.clone().sub(A), L = d.length() + w * s;
+    const g = PRIM.bar.clone().scale(w * s, L, w * s);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+    g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+    cb.batch.addGeometry(g, M.paint, col);
+  };
+  const ball = (p, sx, sy, sz, col) => cb.batch.prim('ball', M.paint, p[0], p[1], p[2], sx * s, sy * s, sz * s, col, yaw);
+  const body = (p, w, h, d, pitch = 0) => cb.batch.prim('bar', M.paint, p[0], p[1], p[2], w * s, h * s, d * s, coat, yaw, pitch);
+  const head = (fwd, up, capCol) => {
+    limb([fwd - 0.02, up - 0.2, 0], [fwd - 0.01, up - 0.08, 0], 0.09, skin);
+    ball(at(fwd, up, 0), 0.19, 0.235, 0.21, skin);
+    ball(at(fwd - 0.025, up + 0.035, 0), 0.215, 0.2, 0.215, capCol);
+  };
   if (o.pose === 'sit') {
     const seat = o.seatH ?? 0.45;
     for (const sd of [-0.1, 0.1]) {
-      box(at(0.2, seat + 0.07, sd), 0.13, 0.13, 0.42, pants);           // thigh
-      box(at(0.4, seat / 2, sd), 0.11, seat, 0.11, pants);             // shin
-      box(at(0.45, 0.04, sd), 0.1, 0.07, 0.22, 0x1a1a1a);              // shoe
+      limb([0.02, seat + 0.08, sd], [0.4, seat + 0.07, sd * 1.15], 0.15, pants);
+      limb([0.4, seat + 0.06, sd * 1.15], [0.38, 0.1, sd * 1.15], 0.115, pants);
+      ball(at(0.44, 0.045, sd * 1.15), 0.1, 0.09, 0.26, 0x1a1a1a);
     }
-    box(at(-0.02, seat + 0.42, 0), 0.38, 0.58, 0.22, coat, -0.08);      // torso
-    for (const sd of [-0.22, 0.22]) box(at(0.12, seat + 0.36, sd), 0.09, 0.09, 0.36, coat, 0.6);
-    const hp = at(0.0, seat + 0.86, 0);
-    cb.batch.prim('sphere', M.paint, hp[0], hp[1], hp[2], 0.2 * s, 0.24 * s, 0.21 * s, skin);
-    cb.batch.prim('sphere', M.paint, hp[0] - fx * 0.02, hp[1] + 0.04 * s, hp[2] - fz * 0.02, 0.22 * s, 0.17 * s, 0.22 * s, hair);
-    if (o.cup) { const c = at(0.3, seat + 0.32, 0.18); cb.batch.prim('cyl', M.paint, c[0], c[1], c[2], 0.07, 0.1, 0.07, 0xf2ece0); }
+    body(at(-0.01, seat + 0.38, 0), 0.41, 0.68, 0.26, -0.06);
+    for (const sd of [-0.215, 0.215]) {
+      limb([-0.02, seat + 0.6, sd], [0.06, seat + 0.32, sd * 1.12], 0.105, coat);
+      limb([0.06, seat + 0.32, sd * 1.12], [0.28, seat + 0.24, sd * 0.6], 0.09, coat);
+      ball(at(0.32, seat + 0.23, sd * 0.5), 0.07, 0.07, 0.09, skin);
+    }
+    head(0.02, seat + 0.9, hair);
+    if (o.cup) { const c = at(0.35, seat + 0.29, 0.1); cb.batch.prim('cyl', M.paint, c[0], c[1], c[2], 0.07, 0.1, 0.07, 0xf2ece0); }
   } else {
-    for (const sd of [-0.1, 0.1]) { box(at(0, 0.45, sd), 0.13, 0.9, 0.14, pants); box(at(0.04, 0.04, sd), 0.1, 0.07, 0.24, 0x1a1a1a); }
-    box(at(0, 1.2, 0), 0.4, 0.62, 0.24, coat);
-    for (const sd of [-0.24, 0.24]) box(at(o.working ? 0.15 : 0, o.working ? 1.1 : 1.08, sd), 0.09, o.working ? 0.3 : 0.56, 0.09, coat, o.working ? 0.9 : 0);
-    const hp = at(0, 1.64, 0);
-    cb.batch.prim('sphere', M.paint, hp[0], hp[1], hp[2], 0.2 * s, 0.24 * s, 0.21 * s, skin);
-    cb.batch.prim('sphere', M.paint, hp[0] - fx * 0.02, hp[1] + 0.04 * s, hp[2] - fz * 0.02, 0.22 * s, 0.17 * s, 0.22 * s, o.hat ?? hair);
-    if (o.umbrella) { const u = at(0.05, 2.05, 0.1); cb.batch.prim('cone', M.fabricSolid, u[0], u[1], u[2], 1.1, 0.3, 1.1, o.umbrella); cb.batch.prim('cyl', M.metal, u[0], u[1] - 0.45, u[2], 0.02, 0.9, 0.02, 0x222222); }
+    for (const sd of [-0.095, 0.095]) { limb([0, 0.9, sd], [0.01, 0.5, sd], 0.165, pants); limb([0.01, 0.5, sd], [-0.01, 0.12, sd], 0.125, pants); ball(at(0.04, 0.045, sd), 0.1, 0.09, 0.26, 0x1a1a1a); }
+    body(at(0, 1.17, 0), 0.41, 0.72, 0.26);
+    for (const sd of [-0.215, 0.215]) {
+      const hold = o.umbrella && sd > 0, elbow = o.working || hold ? [0.06, 1.12, sd * 1.12] : [-0.02, 1.13, sd * 1.12];
+      const wrist = hold ? [0.17, 1.3, 0.12] : o.working ? [0.3, 1.08, sd * 0.8] : [0.05, 0.88, sd * 1.08];
+      limb([0, 1.42, sd * 0.95], elbow, 0.11, coat); limb(elbow, wrist, 0.09, coat);
+      ball(at(wrist[0] + (o.working ? 0.05 : 0.01), wrist[1] - (o.working || hold ? 0 : 0.05), wrist[2]), 0.07, 0.09, 0.08, skin);
+    }
+    head(0.01, 1.64, o.hat ?? hair);
+    if (o.umbrella) { const u = at(0.12, 2.08, 0.1); cb.batch.prim('cone', M.fabricSolid, u[0], u[1], u[2], 1.15, 0.28, 1.15, o.umbrella); cb.batch.prim('cyl', M.metal, u[0], u[1] - 0.42, u[2], 0.02, 0.84, 0.02, 0x222222); }
   }
 }
 
@@ -863,8 +864,9 @@ export function furnishGrid(cb, layout, o = {}) {
     if (A.x < b.minX - 1 || A.x > b.maxX + 1 || C.z < b.minZ - 1 || C.z > b.maxZ + 1) continue;
     if ((A.dirs || []).length === 0 && (C.dirs || []).length === 0) continue;
     const ox = A.road / 2 + 0.5, oz = C.road / 2 + 0.5;
-    trafficSignal(cb, A.x + ox, C.z - oz, [0, 1], C.road * 0.8, 'x', { heads: [C.road * 0.3, C.road * 0.7], color: o.signalColor });
-    trafficSignal(cb, A.x - ox, C.z + oz, [1, 0], A.road * 0.8, 'z', { heads: [A.road * 0.3, A.road * 0.7], color: o.signalColor });
+    const back = o.signalBack || 0; // stand the poles further from the corner
+    trafficSignal(cb, A.x + ox, C.z - oz - back, [0, 1], C.road * 0.8 + back, 'x', { heads: [C.road * 0.3 + back, C.road * 0.7 + back], color: o.signalColor });
+    trafficSignal(cb, A.x - ox, C.z + oz + back, [1, 0], A.road * 0.8, 'z', { heads: [A.road * 0.3, A.road * 0.7], color: o.signalColor });
   }
 }
 

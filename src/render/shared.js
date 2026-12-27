@@ -134,6 +134,28 @@ vec2 raRipple(vec2 p, float t){
 }
 `;
 
+/** How many light pools also light upright things (0 on battery saver). Set per quality before materials are made. */
+let objPools = 16;
+export function setObjectPools(n) { objPools = n; }
+const objParsKey = () => objPools;
+const objPars = (declare = true) => (objPools ? `
+${declare ? 'uniform vec4 uPoolA[40]; uniform vec3 uPoolC[40]; uniform float uPoolGain;' : ''}
+vec3 raGlowOn(vec3 wp, vec3 n){
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < ${objPools}; i++) {
+    vec4 a = uPoolA[i]; if (a.w <= 0.0) continue;
+    vec2 d = a.xy - wp.xz; float r = a.z * 1.5; float r2 = dot(d, d) / (r * r);
+    if (r2 > 1.0) continue;
+    float f = (1.0 - r2); f *= f * smoothstep(8.5, 1.5, wp.y);
+    vec3 L = normalize(vec3(d.x, max(4.5 - wp.y, 0.3), d.y));
+    f *= 0.35 + 0.65 * max(dot(n, L), 0.0);
+    f *= 1.0 - smoothstep(32.0, 46.0, length(a.xy - cameraPosition.xz));
+    acc += uPoolC[i] * f * a.w;
+  }
+  acc *= uPoolGain;
+  return acc / (1.0 + 0.7 * max(acc.r, max(acc.g, acc.b))); // a wall right beside a lamp glows, never burns out
+}` : 'vec3 raGlowOn(vec3 wp, vec3 n){ return vec3(0.0); }');
+
 const VERT_PARS = /* glsl */`
 varying vec3 vRaWPos;
 varying vec3 vRaWNrm;
@@ -181,10 +203,24 @@ export function patchGround(mat, { puddleScale = 1, taps = 5, pools = 40 } = {})
         diffuseColor.rgb *= mix(1.0, 0.55, raWet * 0.8) * mix(1.0, 0.45, raPud);
         {
           // fallen leaves on paths in autumn
-          float lfN = raNoise(vRaWPos.xz * 9.0 + 3.1) * (0.35 + 0.65 * raNoise(vRaWPos.xz * 0.4 + 7.0));
-          float lf = smoothstep(0.5, 0.56, lfN) * uSeason.z * uSeasonLeaf * (uPuddleScale < 1.0 ? 1.0 : 0.35) * (1.0 - raPud);
-          vec3 lfc = mix(vec3(0.42, 0.18, 0.05), vec3(0.6, 0.38, 0.1), raHash12(floor(vRaWPos.xz * 9.0)));
-          diffuseColor.rgb = mix(diffuseColor.rgb, lfc * 0.55, lf * 0.85);
+          float lfA = uSeason.z * uSeasonLeaf * (uPuddleScale < 1.0 ? 1.0 : 0.35);
+          if (lfA > 0.01) {
+            // single leaves: one per cell, turned at random, gathered into loose drifts
+            float drift = smoothstep(0.35, 0.8, raNoise(vRaWPos.xz * 0.45 + 7.0));
+            float soft = clamp(length(fwidth(vRaWPos.xz)) * 9.0, 0.06, 1.0);
+            for (int l = 0; l < 2; l++) {
+              vec2 q = vRaWPos.xz * (l == 0 ? 6.5 : 8.7) + float(l) * 4.37;
+              vec2 id = floor(q); vec3 h3 = raHash32(id + float(l) * 31.0);
+              vec2 lp = fract(q) - 0.5 - (h3.xy - 0.5) * 0.35;
+              float la = h3.z * 6.2831; lp = mat2(cos(la), -sin(la), sin(la), cos(la)) * lp;
+              float along = clamp(lp.x / 0.62 + 0.5, 0.0, 1.0);
+              float wid = 0.17 * sin(along * 3.1416) * (1.15 - along * 0.5);
+              float lf = smoothstep(soft * 0.12, -soft * 0.05, abs(lp.y) - wid) * step(abs(lp.x), 0.31);
+              lf *= step(raHash12(id + 5.5), 0.07 + 0.6 * drift) * lfA;
+              vec3 lfc = mix(vec3(0.36, 0.13, 0.04), vec3(0.62, 0.4, 0.1), raHash12(id + 2.2)) * (0.75 + 0.25 * smoothstep(0.0, 0.02, abs(lp.y)));
+              diffuseColor.rgb = mix(diffuseColor.rgb, lfc * 0.6, lf * 0.9 * (1.0 - raPud * 0.5));
+            }
+          }
           // snow: roads stay patchier where traffic runs
           float cover = uSnowCover * (uPuddleScale < 1.0 ? 1.0 : 0.55) * (uPuddleScale > 2.0 ? 0.0 : 1.0);
           float sn = smoothstep(0.25, 0.75, raNoise(vRaWPos.xz * 0.8) * 0.6 + 0.4 * raNoise(vRaWPos.xz * 4.0) + cover * 0.6 - 0.2) * cover;
@@ -228,7 +264,9 @@ export function patchGround(mat, { puddleScale = 1, taps = 5, pools = 40 } = {})
           // glisten: specks of light twinkle on the wet surface inside lamp light
           vec2 gc = floor(vRaWPos.xz * 38.0);
           float tw = step(0.975, raHash12(gc + floor(uTime * 2.5 + raHash12(gc) * 9.0)));
-          gl_FragColor.rgb += raPl * tw * 1.8 * uWetness * (0.4 + 0.6 * raPud);
+          // only as bright as its size on screen: far specks melt into the sheen instead of looking like confetti
+          tw *= smoothstep(1.0, 0.25, length(fwidth(vRaWPos.xz)) * 38.0) * smoothstep(0.5, 0.2, length(fract(vRaWPos.xz * 38.0) - 0.5));
+          gl_FragColor.rgb += raPl * tw * 1.1 * uWetness * (0.4 + 0.6 * raPud);
         }
         gl_FragColor.rgb += raRainbowCol(vRaWPos) * uRainbow * 0.025 * uWetness;
       `);
@@ -247,7 +285,7 @@ export function patchFacade(mat, { parallax = 0.045, shop = false } = {}) {
     addUniforms(shader);
     injectVertex(shader);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + VERT_PARS + GLSL_COMMON + 'uniform float uReflWindow, uWetness, uHour, uWinFrac;\n')
+      .replace('#include <common>', '#include <common>\n' + VERT_PARS + GLSL_COMMON + 'uniform float uReflWindow, uWetness, uHour, uWinFrac;\n' + objPars())
       .replace('#include <map_fragment>', /* glsl */`
         float raGlass = 0.0;
         #ifdef USE_MAP
@@ -303,13 +341,14 @@ export function patchFacade(mat, { parallax = 0.045, shop = false } = {}) {
           vec3 raN = normalize(vRaWNrm);
           vec3 raR = reflect(-raV, raN);
           float raF = pow(1.0 - clamp(dot(raN, raV), 0.0, 1.0), 3.0);
+          gl_FragColor.rgb += raGlowOn(vRaWPos, raN) * diffuseColor.rgb * (1.0 - raGlass) * 1.5;
           gl_FragColor.rgb += raEnv(raR, vRaWPos) * raGlass * uReflWindow * (0.12 + 0.88 * raF) * 0.6;
           gl_FragColor.rgb += raGlass * uSeason.w * vec3(0.05, 0.06, 0.075) * (0.5 + raNoise(vMapUv * 90.0));
           gl_FragColor.rgb += raRainbowCol(vRaWPos) * uRainbow * (0.035 + 0.25 * raGlass * raF) * (0.4 + uNight * 0.6);
         }
       `);
   };
-  mat.customProgramCacheKey = () => 'ra-facade-' + parallax + (shop ? '-shop' : '');
+  mat.customProgramCacheKey = () => 'ra-facade-' + parallax + (shop ? '-shop' : '') + '-' + objParsKey();
   return mat;
 }
 
@@ -319,7 +358,7 @@ export function patchGlossy(mat, { strengthUniform = 'uReflCar', base = 0.35, ra
     addUniforms(shader);
     injectVertex(shader);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + VERT_PARS + GLSL_COMMON + `uniform float ${strengthUniform};\n`)
+      .replace('#include <common>', '#include <common>\n' + VERT_PARS + GLSL_COMMON + `uniform float ${strengthUniform};\n` + objPars())
       .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = raSnowOn(diffuseColor.rgb, normalize(vRaWNrm), vRaWPos, uSnowCover);')
       .replace('#include <opaque_fragment>', /* glsl */`
         #include <opaque_fragment>
@@ -328,17 +367,27 @@ export function patchGlossy(mat, { strengthUniform = 'uReflCar', base = 0.35, ra
           vec3 raN = normalize(vRaWNrm);
           vec3 raR = reflect(-raV, raN);
           float raF = ${base.toFixed(3)} + (1.0 - ${base.toFixed(3)}) * pow(1.0 - clamp(dot(raN, raV), 0.0, 1.0), 4.0);
-          gl_FragColor.rgb += raEnv(raR, vRaWPos) * ${strengthUniform} * raF * 0.5;
+          // curved bodywork smears the city into soft bands instead of sharp spots
+          vec3 raSky = mix(uSkyHorizon, uSkyTop, clamp(raR.y * 1.6, 0.0, 1.0));
+          float raAz = atan(raR.z, raR.x);
+          float raBand = smoothstep(0.3, 0.85, raNoise(vec2(raAz * 5.0 + vRaWPos.x * 0.05, 3.0 + vRaWPos.z * 0.05))) * exp(-pow((raR.y + 0.02) * 7.0, 2.0));
+          vec3 raLow = uSkyHorizon * 0.3 + uCityGlow * 0.5;
+          vec3 raC = mix(raSky, raLow, smoothstep(0.1, -0.2, raR.y)) + raBand * vec3(1.0, 0.75, 0.45) * (0.1 + uNight * 0.5) + uFlash * vec3(1.2, 1.3, 1.6) * smoothstep(-0.1, 0.3, raR.y);
+          raC = mix(raC, raC * 0.6 + raRainbowCol(vRaWPos + raR * 8.0) * 0.9, uRainbow);
+          gl_FragColor.rgb += raC * ${strengthUniform} * raF * 0.85;
+          gl_FragColor.rgb += raGlowOn(vRaWPos, raN) * (diffuseColor.rgb * 1.5 + 0.05 * raF);
+          // the glowing sky lays a soft sheen on bonnets, roofs and windscreens
+          gl_FragColor.rgb += uSkyHorizon * (0.15 + 0.85 * max(raN.y, 0.0)) * (diffuseColor.rgb * 1.1 + 0.07) * ${strengthUniform};
           gl_FragColor.rgb += raRainbowCol(vRaWPos) * uRainbow * ${rainbowAmt.toFixed(3)} * raF;
         }
       `);
   };
-  mat.customProgramCacheKey = () => `ra-glossy-${strengthUniform}-${base}-${rainbowAmt}`;
+  mat.customProgramCacheKey = () => `ra-glossy-${strengthUniform}-${base}-${rainbowAmt}-${objParsKey()}`;
   return mat;
 }
 
 /** Plain walls/props: just a gentle rainbow wash and wet darkening. */
-export function patchWash(mat, amt = 0.03, { leaf = false } = {}) {
+export function patchWash(mat, amt = 0.03, { leaf = false, card = false } = {}) {
   mat.onBeforeCompile = (shader) => {
     addUniforms(shader);
     injectVertex(shader);
@@ -358,13 +407,13 @@ export function patchWash(mat, amt = 0.03, { leaf = false } = {}) {
           }`);
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + VERT_PARS + GLSL_COMMON)
+      .replace('#include <common>', '#include <common>\n' + VERT_PARS + GLSL_COMMON + objPars())
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${leaf ? `
         {
-          float h = raHash12(floor(vRaWPos.xz * 1.6) + floor(vRaWPos.y * 1.6) * 7.13);
+          float h = clamp(raNoise(vRaWPos.xz * 0.9 + vRaWPos.y * 0.7) * 1.3 - 0.15 + (raNoise(vRaWPos.xz * 9.0 + vRaWPos.y * 11.0) - 0.5) * 0.5, 0.0, 1.0);
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
-          vec3 autumn = mix(mix(vec3(0.85, 0.32, 0.06), vec3(0.95, 0.66, 0.14), h), vec3(0.62, 0.12, 0.06), step(0.78, h)) * lum * 2.3;
+          vec3 autumn = mix(mix(vec3(0.85, 0.32, 0.06), vec3(0.95, 0.66, 0.14), h), vec3(0.62, 0.12, 0.06), smoothstep(0.72, 0.9, h)) * lum * 2.3;
           vec3 spring = mix(vec3(0.5, 0.78, 0.32) * lum * 2.0, vec3(1.0, 0.78, 0.86) * (0.4 + lum), step(0.62, h));
           vec3 summer = diffuseColor.rgb * vec3(0.9, 1.08, 0.85);
           vec3 winter = mix(vec3(0.35, 0.3, 0.26), vec3(0.5, 0.45, 0.38), h) * (0.5 + lum);
@@ -374,8 +423,9 @@ export function patchWash(mat, amt = 0.03, { leaf = false } = {}) {
           if (uSeasonLeaf > 0.5 && raHash12(floor(vRaWPos.xz * 3.1) + floor(vRaWPos.y * 3.1) * 3.7) < uSeason.w * 0.8) discard;
         }` : ''}
         diffuseColor.rgb = raSnowOn(diffuseColor.rgb, normalize(vRaWNrm), vRaWPos, uSnowCover);`)
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n gl_FragColor.rgb += raRainbowCol(vRaWPos) * uRainbow * ${amt.toFixed(3)} * (0.4 + uNight * 0.6);${leaf ? '\n gl_FragColor.rgb += diffuseColor.rgb * (0.05 + 0.1 * (1.0 - uNight));' : ''}`);
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n gl_FragColor.rgb += raRainbowCol(vRaWPos) * uRainbow * ${amt.toFixed(3)} * (0.4 + uNight * 0.6);\n gl_FragColor.rgb += raGlowOn(vRaWPos, normalize(vRaWNrm)) * diffuseColor.rgb * 1.4;${leaf ? '\n gl_FragColor.rgb += diffuseColor.rgb * (0.05 + 0.1 * (1.0 - uNight));' : ''}`);
+    if (card) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); nonPerturbedNormal = normal;');
   };
-  mat.customProgramCacheKey = () => `ra-wash-${amt}-${leaf}`;
+  mat.customProgramCacheKey = () => `ra-wash-${amt}-${leaf}-${card}-${objParsKey()}`;
   return mat;
 }

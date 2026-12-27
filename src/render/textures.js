@@ -642,6 +642,60 @@ export function makeLeaves(seed = 21, base = '#3c6b3a', blossom = null) {
   return finishCanvasTex(cv, { repeat: true });
 }
 
+/** Lit sign boxes with stacked (vertical) lettering. items: [{ text, bg, fg }] — one 128x512 cell each. */
+export function makeSignBoxes(items) {
+  const cols = 8, rows = Math.ceil(items.length / cols);
+  const [cv, c] = canvas(cols * 128, rows * 512);
+  items.forEach((it, i) => {
+    const ox = (i % cols) * 128, oy = Math.floor(i / cols) * 512;
+    const g = c.createLinearGradient(ox, 0, ox + 128, 0);
+    g.addColorStop(0, shade(it.bg, 0.75)); g.addColorStop(0.5, it.bg); g.addColorStop(1, shade(it.bg, 0.75));
+    c.fillStyle = g; c.fillRect(ox, oy, 128, 512);
+    c.strokeStyle = it.fg; c.lineWidth = 5; c.strokeRect(ox + 8, oy + 8, 112, 496);
+    const ch = [...it.text], step = 460 / ch.length, fs = Math.min(92, step * 0.94);
+    c.fillStyle = it.fg; c.font = `900 ${fs}px "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    ch.forEach((t, k) => {
+      const x = ox + 64, y = oy + 26 + step * (k + 0.5);
+      if (t === 'ー') { c.save(); c.translate(x, y); c.rotate(Math.PI / 2); c.fillText(t, 0, 0); c.restore(); } else c.fillText(t, x, y); // long-vowel mark turns upright
+    });
+  });
+  return { tex: finishCanvasTex(cv), cols, rows };
+}
+
+/** Cut-out foliage: left half is a leafy spray, right half is hanging willow strands. Alpha is the leaf shape. */
+export function makeLeafCards(seed = 77) {
+  const rng = new RNG(seed);
+  const [cv, c] = canvas(512, 256);
+  c.clearRect(0, 0, 512, 256);
+  const leaf = (x, y, len, a) => {
+    const v = Math.round(rng.range(135, 235));
+    c.save(); c.translate(x, y); c.rotate(a);
+    c.fillStyle = `rgb(${v},${v},${v})`;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * 0.45, -len * 0.38, len, 0); c.quadraticCurveTo(len * 0.45, len * 0.38, 0, 0); c.fill();
+    c.strokeStyle = 'rgba(60,60,60,0.45)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(len * 0.9, 0); c.stroke();
+    c.restore();
+  };
+  // spray: twigs radiating from the middle, leaves along each one
+  for (let t = 0; t < 9; t++) {
+    const a = t / 9 * Math.PI * 2 + rng.range(-0.2, 0.2), L = rng.range(75, 100);
+    c.strokeStyle = '#6a6a6a'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(128, 128); c.lineTo(128 + Math.cos(a) * L, 128 + Math.sin(a) * L); c.stroke();
+    for (let k = 1; k <= 5; k++) {
+      const r = L * k / 5, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r;
+      for (const s of [-1, 1]) leaf(x, y, rng.range(18, 27), a + s * rng.range(0.5, 1.1));
+    }
+  }
+  // strands: thin stems with small paired leaves
+  for (let t = 0; t < 9; t++) {
+    let x = 270 + t * 28 + rng.range(-5, 5);
+    const end = rng.range(170, 250);
+    c.strokeStyle = '#777'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, end); c.stroke();
+    for (let y = 4; y < end; y += 11) for (const s of [-1, 1]) leaf(x, y, rng.range(13, 19), Math.PI / 2 + s * rng.range(0.35, 0.7));
+  }
+  return finishCanvasTex(cv);
+}
+
 export function makeSignTex(text, bg = '#1a2a22', fg = '#f4e7c4', font = 'Georgia, serif') {
   const [cv, c] = canvas(512, 96);
   c.fillStyle = bg; c.fillRect(0, 0, 512, 96);

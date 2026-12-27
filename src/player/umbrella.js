@@ -22,7 +22,7 @@ export class Umbrella {
       p.setXYZ(i, x * bulge, y - Math.pow(r / 0.62, 2) * 0.05, z * bulge);
     }
     canopyGeo.computeVertexNormals();
-    this.mat = new THREE.MeshStandardMaterial({ color: 0x26304f, emissive: 0x0a0c14, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, opacity: 0.94 });
+    this.mat = new THREE.MeshStandardMaterial({ color: 0x33416b, emissive: 0x0d1120, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, opacity: 0.94 });
     this.canopy = new THREE.Mesh(canopyGeo, this.mat);
     const ribMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5, depthTest: false, depthWrite: false, transparent: true });
     const ribG = [];
@@ -42,7 +42,7 @@ export class Umbrella {
     this.group.add(this.top);
     // drips from rib tips
     this.drips = [];
-    const dripGeo = new THREE.SphereGeometry(0.0028, 4, 3); dripGeo.scale(1, 3, 1);
+    const dripGeo = new THREE.SphereGeometry(0.0011, 4, 3); dripGeo.scale(1, 7, 1);
     const dripMat = new THREE.MeshBasicMaterial({ color: 0xbfd0ff, transparent: true, opacity: 0.35, depthTest: false });
     for (let k = 0; k < 10; k++) {
       const m = new THREE.Mesh(dripGeo, dripMat);
@@ -51,7 +51,7 @@ export class Umbrella {
     }
     for (const o of [this.canopy, this.shaft, this.handle, ...this.ribs.children, ...this.drips]) { o.renderOrder = 999; o.layers.set(LAYER_NO_REFLECT); o.frustumCulled = false; }
     camera.add(this.group);
-    this.group.position.set(0.18, 0.66, -0.2);
+    this.group.position.set(0.3, 0.74, -0.12);
     this.group.rotation.set(-0.1, 0, -0.08);
     this.sway = 0;
   }
@@ -64,7 +64,7 @@ export class Umbrella {
     const spread = 0.25 + 0.75 * o;
     this.canopy.scale.set(spread, 1, spread);
     this.ribs.scale.set(spread, 1, spread);
-    this.group.position.y = 0.66 - (1 - o) * 0.7;
+    this.group.position.y = 0.74 + (1 - o) * 0.5;
     const walk = opts.speed || 0;
     this.sway += dt * (1 + walk);
     const bob = opts.reducedMotion ? 0 : Math.sin(opts.bob * 2) * 0.012 * Math.min(1, walk);

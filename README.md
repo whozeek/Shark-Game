@@ -15,6 +15,7 @@ npm run build    # static site in dist/ (host anywhere)
 | Chicago | Riverfront Loop | Towers with setbacks, a river crossed by steel truss bridges with bridge houses, and a passing elevated train |
 | Los Angeles | Arts District | Wide streets, warehouses with murals and roll-up doors, palms, power lines, billboards, a food-truck lot, hazy hills |
 | Miami | Ocean Drive | Pastel Art Deco hotels with neon names and terraces, a palm park, a beach with lifeguard huts, the ocean |
+| Tokyo | Scramble & Lantern Alley | A scramble crossing where everyone walks at once, giant animated screens, stacked signs, a lantern alley, vending machines, commuter trains on a viaduct, a glowing lattice tower |
 | Kyoto (stylised) | Canal Lanes | Wooden lattice houses, tiled eaves, lanterns, a willow-lined canal with bridges, a garden pond, a covered market, a pagoda on the hills |
 | London | Marylebone Terraces | Georgian brick and white stucco terraces with railings, corner pubs, a garden square, red double-deckers and black cabs driving on the left |
 | Paris | Left Bank Boulevards | Haussmann façades with iron balconies and zinc mansards, café terraces, plane-tree boulevards, advertising columns, a Métro platform |

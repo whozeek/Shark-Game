@@ -12,6 +12,7 @@ import { LightRig } from './lights.js';
 import { Atmosphere } from './atmosphere.js';
 import { Rain } from './rain.js';
 import { setAnisotropy } from './textures.js';
+import { setObjectPools } from './shared.js';
 import { CityBuilder, LAYER_NO_REFLECT } from '../world/cityBase.js';
 import { Crowd } from '../world/pedestrians.js';
 import { Traffic } from '../world/traffic.js';
@@ -116,6 +117,7 @@ export class Engine {
     const prevMsaa = this.quality?.msaa;
     this.quality = q;
     setAnisotropy(Math.min(q.aniso, this.renderer.capabilities.getMaxAnisotropy()));
+    setObjectPools(q.id === 'low' ? 0 : q.id === 'hd' ? 24 : 16);
     this.reflector.scale = q.refl; this.reflector.every = q.reflEvery;
     this.rig.setPointCount(q.points);
     this.rain.build(q);

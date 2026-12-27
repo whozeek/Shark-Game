@@ -114,7 +114,7 @@ function signStack(cb, lot, h, rng) {
   cb.light(vx + F.S.nx * 1.2, 4.0, vz + F.S.nz * 1.2, 0xff8ad8, 4, 7, 'neon');
 }
 
-function alleyWires(cb, s, layout, axis) {
+export function alleyWires(cb, s, layout, axis) {
   const M = cb.mats; const b = layout.bounds;
   const lo = axis === 'x' ? b.minX : b.minZ, hi = axis === 'x' ? b.maxX : b.maxZ;
   const fixed = axis === 'x' ? s.z : s.x;

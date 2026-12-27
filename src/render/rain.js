@@ -33,7 +33,7 @@ function rainLayer(count, box, len, width, alpha, near, far, seed) {
   g.instanceCount = count;
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...U, ...RainU, uBox: { value: new THREE.Vector3(box[0], box[1], box[0]) }, uLen: { value: len }, uWidth: { value: width }, uAlpha: { value: alpha }, uNear: { value: near }, uFar: { value: far } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, // the quads turn to face the camera from behind
     vertexShader: /* glsl */`
       uniform vec3 uCam, uBox; uniform vec2 uWind; uniform float uTime, uSpeed, uLen, uWidth, uDrop, uSnowP;
       attribute vec4 aRnd;
@@ -112,7 +112,7 @@ function splashLayer(count) {
   g.instanceCount = count;
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...U, ...RainU },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, // the quads turn to face the camera from behind
     vertexShader: /* glsl */`
       uniform vec3 uCam; uniform float uTime;
       attribute vec4 aRnd; varying vec2 vUv; varying float vT; varying float vD;
@@ -163,9 +163,9 @@ export class Rain {
     for (const l of this.layers) { this.group.remove(l); l.geometry.dispose(); l.material.dispose(); }
     this.layers = [];
     const m = quality.rainMul;
-    this.near = rainLayer(Math.floor(5000 * m), [18, 22], 0.55, 0.012, 0.55, 0.4, 11, 11);
-    this.mid = rainLayer(Math.floor(9000 * m), [50, 40], 0.9, 0.025, 0.32, 6, 30, 23);
-    this.far = rainLayer(Math.floor(7000 * m), [130, 70], 1.6, 0.09, 0.14, 20, 75, 37);
+    this.near = rainLayer(Math.floor(5000 * m), [18, 22], 0.5, 0.008, 0.6, 0.4, 11, 11);
+    this.mid = rainLayer(Math.floor(9000 * m), [50, 40], 0.85, 0.02, 0.34, 6, 30, 23);
+    this.far = rainLayer(Math.floor(7000 * m), [130, 70], 1.6, 0.08, 0.13, 20, 75, 37);
     this.splash = splashLayer(Math.floor(900 * m));
     this.layers = [this.near, this.mid, this.far, this.splash];
     for (const l of this.layers) this.group.add(l);

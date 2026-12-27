@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the places + simulation checks for every city and prints a one-line summary each.
 export PW=${PW:-$(npm root -g)/playwright}
-for c in ${CITIES:-nyc chicago la miami kyoto london paris seoul amsterdam}; do
+for c in ${CITIES:-nyc chicago la miami tokyo kyoto london paris seoul amsterdam}; do
   P=$(timeout 1200 node tests/places.mjs /tmp $c 2>&1 | tr -d '\n' )
   S=$(timeout 1200 node tests/sim.mjs $c "localStorage.setItem('rainfall-avenue:settings:v1', JSON.stringify({traffic:0.8, pedestrians:0.7}))" balanced 2>&1 | tail -1)
   python3 - "$c" "$P" "$S" <<'PY'

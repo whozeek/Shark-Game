@@ -92,6 +92,7 @@ export class App {
       this.stroll.setCity(cb, this.engine.crowd, this.engine.traffic);
       this.engine.crowd.setPopulation(this.popTarget(), settings.values);
       if (this.audioReady) this.amb.setCity(def.id);
+      cb.onTrain = (level) => { if (this.audioReady && settings.get('citySounds')) this.amb.trainPass(level); };
       this.placeOnRoute(settings.get('route'), !first && this.walking);
       this.ui.updatePlace(def);
       if (!first) { this.ui.hideLoading(); this.ui.toast(`${def.name} — ${def.neighborhood}`); }
@@ -108,7 +109,7 @@ export class App {
     const h = settings.get('timeOfDay');
     return kind === 'traffic' ? trafficRhythm(h) : peopleRhythm(h);
   }
-  popTarget() { return Math.round(this.engine.quality.peds * Math.min(1, Math.pow(settings.get('pedestrians'), 1.1) * this.rhythm('people'))); }
+  popTarget() { return Math.round(this.engine.quality.peds * Math.min(1, Math.pow(settings.get('pedestrians'), 1.1) * this.rhythm('people') * (this.def?.crowd || 1))); }
 
   async switchCity(id) {
     if (this.switching || (this.def && this.def.id === id)) return;

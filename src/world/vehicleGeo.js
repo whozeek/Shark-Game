@@ -1,11 +1,23 @@
 // Vehicle part geometries (local forward = +X, ground at y=0). Shared by moving traffic
 // (instanced) and parked cars (merged into the static city batch).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-function extrudeProfile(points, width, bevel = 0.04) {
+/** Round off a profile's corners (corner cutting), so panels curve instead of folding. */
+function soften(points, rounds) {
+  let p = points;
+  for (let r = 0; r < rounds; r++) {
+    const k = r === 0 ? 0.16 : 0.25, out = [];
+    p.forEach((a, i) => { const b = p[(i + 1) % p.length]; out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [a[0] + (b[0] - a[0]) * (1 - k), a[1] + (b[1] - a[1]) * (1 - k)]); });
+    p = out;
+  }
+  return p;
+}
+
+function extrudeProfile(points, width, bevel = 0.04, rounds = 0) {
+  if (rounds) points = soften(points, rounds);
   const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 2 });
+  const g = new THREE.ExtrudeGeometry(shape, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: bevel > 0.06 ? 2 : 1, curveSegments: 2 });
   g.translate(0, 0, -(width - bevel * 2) / 2);
   g.computeVertexNormals();
   return g;
@@ -13,7 +25,7 @@ function extrudeProfile(points, width, bevel = 0.04) {
 
 function wheelSet(positions, r = 0.34, w = 0.24) {
   const parts = positions.map(([x, z]) => {
-    const g = new THREE.CylinderGeometry(r, r, w, 10);
+    const g = new THREE.CylinderGeometry(r, r, w, 16);
     g.rotateX(Math.PI / 2);
     g.translate(x, r, z);
     return g;
@@ -56,7 +68,7 @@ export function vehicleParts(type) {
     out = { body, glass, wheels, front, rear, extra, length: L, width: W, height: H };
   } else if (type === 'van') {
     const L = 5.0, W = 1.95;
-    const body = extrudeProfile([[-2.5, 0.35], [2.5, 0.35], [2.5, 0.95], [1.8, 1.1], [1.2, 2.0], [-2.5, 2.05]], W);
+    const body = extrudeProfile([[-2.5, 0.35], [2.5, 0.35], [2.5, 0.95], [1.8, 1.1], [1.2, 2.0], [-2.5, 2.05]], W, 0.08, 2);
     const glass = mergeGeometries([extrudeProfile([[1.75, 1.15], [1.25, 1.9], [0.7, 1.92], [0.7, 1.15]], W + 0.02, 0.01)]);
     const wheels = wheelSet([[1.6, 0.85], [1.6, -0.85], [-1.6, 0.85], [-1.6, -0.85]], 0.36);
     const front = mergeGeometries([boxAt(2.5, 0.85, 0.72, 0.04, 0.16, 0.3), boxAt(2.5, 0.85, -0.72, 0.04, 0.16, 0.3)]);
@@ -71,9 +83,9 @@ export function vehicleParts(type) {
     const body = extrudeProfile([
       [-L / 2, 0.32], [L / 2, 0.32], [L / 2 + 0.02, 0.62], [L / 2 - 0.15, belt - 0.02], [L * 0.22, belt + 0.05],
       [-L * 0.36, belt + 0.06], [-L / 2 + 0.05, belt], [-L / 2, 0.55],
-    ], W);
+    ], W, 0.09, 2);
     const cab = [[L * 0.22, belt + 0.04], [suv ? L * 0.05 : L * 0.04, roof], [-L * 0.27, roof], [-L * 0.38, belt + 0.05]];
-    const glass = extrudeProfile(cab, W - 0.12, 0.03);
+    const glass = extrudeProfile(cab, W - 0.12, 0.08, 1);
     const roofCap = boxAt((cab[1][0] + cab[2][0]) / 2, roof + 0.02, 0, cab[1][0] - cab[2][0] + 0.02, 0.05, W - 0.14);
     const pillars = mergeGeometries([
       boxAt(-L * 0.11, (belt + roof) / 2, (W - 0.1) / 2, 0.1, roof - belt, 0.04),
@@ -109,8 +121,7 @@ export function vehicleParts(type) {
       let g = out[k].index ? out[k].toNonIndexed() : out[k];
       for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-      g.computeVertexNormals();
-      out[k] = g;
+      out[k] = toCreasedNormals(g, 0.75);
     }
   }
   cache.set(type, out);

@@ -72,13 +72,14 @@ export function routeNodes(G, hint) {
 
 /** Global traffic signal timing shared by cars, pedestrians and the stroll. */
 export class Signals {
-  constructor(cycle = 44) { this.cycle = cycle; this.t = 0; this.disabled = false; }
+  constructor(cycle = 44, scramble = 0) { this.cycle = cycle + scramble; this.cars = cycle; this.scramble = scramble; this.t = scramble ? cycle : 0; this.disabled = false; }
   update(dt) { this.t = (this.t + dt) % this.cycle; }
   // phase: 0..cycle. X-axis green for first ~45%, then yellow, all red, Z green, yellow, all red.
   state(axis) {
     if (this.disabled) return 'green';
-    const c = this.cycle, t = this.t;
-    const g = c * 0.42, y = 3, r = 2;
+    const c = this.cars, t = this.t;
+    if (t >= c) return 'red'; // the walk-any-way phase
+    const g = this.scramble ? c / 2 - 5 : c * 0.42, y = 3;
     const tt = axis === 'x' ? t : (t + c / 2) % c;
     if (tt < g) return 'green';
     if (tt < g + y) return 'yellow';
@@ -86,12 +87,16 @@ export class Signals {
   }
   /** Seconds of green remaining for an axis (0 if not green). */
   greenLeft(axis) {
+    if (this.scramble) return this.t >= this.cars ? this.cycle - this.t : 0; // people only cross in the scramble phase
     const c = this.cycle, g = c * 0.42;
     const tt = axis === 'x' ? this.t : (this.t + c / 2) % c;
     return tt < g ? g - tt : 0;
   }
   /** Pedestrians crossing along `axis` may start when that axis' traffic is green. */
-  canWalk(axis, need = 6) { return this.disabled || this.greenLeft(axis) > Math.min(need, this.cycle * 0.42 * 0.8); }
+  canWalk(axis, need = 6) {
+    if (this.scramble && !this.disabled) return this.greenLeft(axis) > Math.min(need, this.scramble * 0.85);
+    return this.disabled || this.greenLeft(axis) > Math.min(need, this.cycle * 0.42 * 0.8);
+  }
 }
 
 export class CityBuilder {
@@ -103,7 +108,7 @@ export class CityBuilder {
     this.batch = new Batcher(quality?.chunk ?? 70);
     this.col = new CollisionWorld(8);
     this.graph = new WalkGraph();
-    this.signals = new Signals(def.signalCycle || 44);
+    this.signals = new Signals(def.signalCycle || 44, def.scramble || 0);
     this.signals.disabled = !!def.noSignals;
     this.lanes = [];
     this.lights = []; // point light candidates {x,y,z,color,intensity,distance}
