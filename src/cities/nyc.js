@@ -10,7 +10,7 @@ import { addSkyline } from '../world/skyline.js';
 import { subwayStation } from '../world/interiors.js';
 
 export const nyc = {
-  id: 'nyc',
+  id: 'nyc', steam: 0.75,
   name: 'New York City',
   neighborhood: 'West Village',
   blurb: 'Brownstones, cafés and leafy one-way streets beneath a distant skyline.',

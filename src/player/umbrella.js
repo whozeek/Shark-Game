@@ -22,7 +22,7 @@ export class Umbrella {
       p.setXYZ(i, x * bulge, y - Math.pow(r / 0.62, 2) * 0.05, z * bulge);
     }
     canopyGeo.computeVertexNormals();
-    this.mat = new THREE.MeshStandardMaterial({ color: 0x33416b, emissive: 0x0d1120, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, opacity: 0.94 });
+    this.mat = new THREE.MeshStandardMaterial({ color: 0x33416b, emissive: 0x0d1120, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide, depthFunc: THREE.AlwaysDepth, transparent: true, opacity: 0.94 }); // drawn on top, but leaves its depth for the light and blur passes
     this.canopy = new THREE.Mesh(canopyGeo, this.mat);
     const ribMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5, depthTest: false, depthWrite: false, transparent: true });
     const ribG = [];

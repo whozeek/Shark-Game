@@ -93,9 +93,10 @@ export class Crowd {
     scene.add(this.group);
     const geos = buildPartGeos();
     this.geos = geos;
-    const mat = patchWash(new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.0 }), 0.03);
-    const umbMat = patchWash(new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, side: THREE.DoubleSide }), 0.12);
-    this.mat = mat; this.umbMat = umbMat;
+    const mat = patchWash(new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.0 }), 0.03, { detail: { scale: [60, 60, 60], amp: 0.0015, local: true, tint: 0.16 } });
+    const skinMat = patchWash(new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.0 }), 0.03, { sss: 'skin' });
+    const umbMat = patchWash(new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, side: THREE.DoubleSide }), 0.12, { sss: 'cloth' });
+    this.skinMat = skinMat; this.mat = mat; this.umbMat = umbMat;
     const mk = (name, g, count, m = mat) => {
       const im = new THREE.InstancedMesh(g, m, count);
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -108,9 +109,9 @@ export class Crowd {
     };
     const N = max;
     this.M = {
-      torso: mk('torso', geos.torso, N), coat: mk('coat', geos.coat, N), head: mk('head', geos.head, N), neck: mk('neck', geos.neck, N),
+      torso: mk('torso', geos.torso, N), coat: mk('coat', geos.coat, N), head: mk('head', geos.head, N, skinMat), neck: mk('neck', geos.neck, N, skinMat),
       hair0: mk('hair0', geos.hairShort, N), hair1: mk('hair1', geos.hairL, N), hair2: mk('hair2', geos.bun, N), hair3: mk('hair3', geos.cap, N),
-      uArm: mk('uarm', geos.upperArm, N * 2), fArm: mk('farm', geos.foreArm, N * 2), thigh: mk('thigh', geos.thigh, N * 2), shin: mk('shin', geos.shin, N * 2), hand: mk('hand', geos.hand, N * 2), shoe: mk('shoe', geos.shoe, N * 2),
+      uArm: mk('uarm', geos.upperArm, N * 2), fArm: mk('farm', geos.foreArm, N * 2), thigh: mk('thigh', geos.thigh, N * 2), shin: mk('shin', geos.shin, N * 2), hand: mk('hand', geos.hand, N * 2, skinMat), shoe: mk('shoe', geos.shoe, N * 2),
       umb: mk('umb', geos.umbrella, N, umbMat), shaft: mk('shaft', geos.shaft, N), folded: mk('folded', geos.folded, N), bag: mk('bag', geos.bag, N),
       dogBody: mk('dogb', geos.dogBody, N * 2), dogHead: mk('dogh', geos.dogHead, N * 2), dogLeg: mk('dogl', geos.dogLeg, N * 8), dogTail: mk('dogt', geos.dogTail, N * 2),
       phones: mk('phones', geos.phones, N),
@@ -627,5 +628,5 @@ export class Crowd {
     return false;
   }
   setVisible(v) { this.group.visible = v; }
-  dispose() { this.scene.remove(this.group); for (const k in this.M) { this.M[k].geometry.dispose(); this.M[k].dispose(); } this.mat.dispose(); this.umbMat.dispose(); }
+  dispose() { this.scene.remove(this.group); for (const k in this.M) { this.M[k].geometry.dispose(); this.M[k].dispose(); } this.mat.dispose(); this.umbMat.dispose(); this.skinMat.dispose(); }
 }

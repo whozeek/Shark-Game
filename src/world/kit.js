@@ -1,7 +1,7 @@
 // The shared "street kit": materials and builders for buildings, street furniture, trees and lights.
 // City modules combine these with their own landmarks so each place keeps a distinct identity.
 import * as THREE from 'three';
-import { patchGround, patchFacade, patchGlossy, patchWash } from '../render/shared.js';
+import { patchGround, patchFacade, patchGlossy, patchWash, patchLantern } from '../render/shared.js';
 import { makeAsphalt, makePaving, makeStripes, makeFacade, makeShopAtlas, makeNeonAtlas, makeLeaves } from '../render/textures.js';
 import { worldUVBox, PRIM, compose } from './batcher.js';
 import { vehicleParts, CAR_COLORS } from './vehicleGeo.js';
@@ -18,20 +18,20 @@ export function createMaterials(cb, q, opt = {}) {
   M.sidewalk = cb.track(patchGround(new THREE.MeshStandardMaterial({ map: T(makePaving(4, { base: opt.sidewalk || '#8e8c87', kind: opt.sidewalkKind })), roughness: 0.9, vertexColors: true }), { puddleScale: 0.55, taps, pools: q.pools ?? 40 }));
   M.ground = cb.track(new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 1 }));
   M.marking = cb.track(patchGround(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, vertexColors: true }), { puddleScale: 0.8, taps, pools: q.pools ?? 40 }));
-  M.curb = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true })));
-  M.paint = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, vertexColors: true })));
+  M.curb = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true }), 0.03, { detail: { scale: [22, 22, 22], amp: 0.006 } }));
+  M.paint = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, vertexColors: true }), 0.03, { detail: { scale: [14, 14, 14], amp: 0.006, tint: 0.22 } }));
   M.stone = M.paint;
   M.metal = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.5, vertexColors: true }), { strengthUniform: 'uReflCar', base: 0.05, rainbowAmt: 0.1 }));
   M.glass = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ color: 0x0d131c, roughness: 0.08, metalness: 0.3 }), { strengthUniform: 'uReflWindow', base: 0.25, rainbowAmt: 0.35 }));
   M.bulb = cb.track(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(6), vertexColors: true }));
-  M.bulbSoft = cb.track(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(2.2), vertexColors: true }));
+  M.bulbSoft = cb.track(patchLantern(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(2.2), vertexColors: true })));
   M.leaf = cb.track(patchWash(new THREE.MeshStandardMaterial({ map: T(makeLeaves(21, '#c8d8b8', null)), color: 0xffffff, roughness: 0.8, vertexColors: true, side: THREE.DoubleSide }), 0.04, { leaf: true }));
   M.leaf.map.repeat.set(2, 2);
-  M.bark = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, vertexColors: true }), 0.02));
-  M.fabric = cb.track(patchWash(new THREE.MeshStandardMaterial({ map: T(makeStripes()), roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 0.05));
-  M.fabricSolid = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 0.05));
-  M.roof = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.95, vertexColors: true }), 0.02));
-  M.carPaint = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.4, vertexColors: true }), { strengthUniform: 'uReflCar', base: 0.16, rainbowAmt: 0.25 }));
+  M.bark = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, vertexColors: true }), 0.02, { detail: { scale: [26, 4, 26], amp: 0.03, tint: 0.8 } }));
+  M.fabric = cb.track(patchWash(new THREE.MeshStandardMaterial({ map: T(makeStripes()), roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 0.05, { sss: 'cloth' }));
+  M.fabricSolid = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 0.05, { sss: 'cloth' }));
+  M.roof = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.95, vertexColors: true }), 0.02, { detail: { scale: [9, 9, 9], amp: 0.01 } }));
+  M.carPaint = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.4, vertexColors: true }), { strengthUniform: 'uReflCar', base: 0.16, rainbowAmt: 0.25, beads: true }));
   M.carGlass = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ color: 0x0b0f15, roughness: 0.05, metalness: 0.5 }), { strengthUniform: 'uReflCar', base: 0.3, rainbowAmt: 0.45 }));
   M.rubber = cb.track(new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9, vertexColors: true }));
   M.water = cb.track(patchGround(new THREE.MeshStandardMaterial({ color: opt.water || 0x1b2a33, roughness: 0.1, vertexColors: true }), { puddleScale: 4, taps, pools: q.pools ?? 40 }));
@@ -65,8 +65,8 @@ export function grassMaterial(cb, tint = 0x5a7a48) {
 export function facadeMaterials(cb, specs) {
   return specs.map((spec, i) => {
     const f = makeFacade({ seed: (spec.seed ?? 100) + i * 17, ...spec });
-    cb.track(f.map); cb.track(f.emissive);
-    const mat = patchFacade(new THREE.MeshStandardMaterial({ map: f.map, emissiveMap: f.emissive, emissive: 0xffffff, emissiveIntensity: 1, roughness: spec.roughness ?? 0.85, metalness: 0 }));
+    cb.track(f.map); cb.track(f.emissive); if (f.surface) cb.track(f.surface);
+    const mat = patchFacade(new THREE.MeshStandardMaterial({ map: f.map, emissiveMap: f.emissive, emissive: 0xffffff, emissiveIntensity: 1, roughness: spec.roughness ?? 0.85, metalness: 0 }), { surface: f.surface });
     cb.track(mat);
     cb.windowMats.push(mat);
     return { mat, tileW: f.tileW, tileH: f.tileH, spec };
@@ -75,8 +75,8 @@ export function facadeMaterials(cb, specs) {
 
 export function shopMaterial(cb, shops, seed, opts) {
   const a = makeShopAtlas(shops, seed, opts);
-  cb.track(a.map); cb.track(a.emissive);
-  const mat = cb.track(patchFacade(new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.7, vertexColors: true }), { parallax: 0.006, shop: true }));
+  cb.track(a.map); cb.track(a.emissive); if (a.surface) cb.track(a.surface);
+  const mat = cb.track(patchFacade(new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.7, vertexColors: true }), { parallax: 0.006, shop: true, surface: a.surface }));
   cb.shopMats.push(mat);
   return { mat, atlas: a, shops };
 }

@@ -106,11 +106,14 @@ export class Atmosphere {
     const rig = this.rig;
     rig.hemi.color.copy(top).lerp(new THREE.Color(0.6, 0.65, 0.8), 0.5);
     rig.hemi.groundColor.copy(new THREE.Color(0.28, 0.24, 0.2)).add(city.clone().multiplyScalar(0.5)).lerp(new THREE.Color(0.55, 0.58, 0.65), Math.min(1, (extra.snowCover || 0) * 0.7));
-    rig.hemi.intensity = 0.32 + ambient * 2.2 + night * 0.85 + U.uFlash.value * 4;
+    // with the sky lighting the scene itself, the plain ambient light steps back
+    const ibl = this.scene.environment ? 1 : 0;
+    this.scene.environmentIntensity = s.ambient * (1.2 - night * 0.45);
+    rig.hemi.intensity = (0.32 + ambient * 2.2 + night * 0.85) * (1 - ibl * 0.3) + U.uFlash.value * 4;
     const sunUp = sunDir.y > 0;
     if (sunUp) {
       rig.dir.color.copy(su.uSunCol.value).lerp(new THREE.Color(1, 1, 1), 0.5);
-      rig.dir.intensity = Math.max(0, sunDir.y) * 2.2 * (1 - overcast * 0.75);
+      rig.dir.intensity = Math.pow(Math.max(0, sunDir.y), 0.7) * 3.6 * (1 - overcast * 0.9);
       rig.dir.position.copy(sunDir).multiplyScalar(200);
     } else {
       rig.dir.color.set(0x9fb2ff);

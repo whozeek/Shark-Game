@@ -91,7 +91,7 @@ function rainLayer(count, box, len, width, alpha, near, far, seed) {
           a = smoothstep(0.5, 0.15, r) * fade * vA * min(1.0, uAlpha * 2.2);
           c = vec3(0.92, 0.94, 0.98) * (uRainLight * 1.2 + 0.15) + uFlash * vec3(0.8);
         }
-        gl_FragColor = vec4(c * a, 1.0);
+        gl_FragColor = vec4(c * max(a, 0.0), 1.0); // edge samples can overshoot below zero
       }`,
   });
   const mesh = new THREE.Mesh(g, mat);
@@ -126,7 +126,7 @@ function splashLayer(count) {
         vec3 p = vec3(uCam.x + cos(ang) * rad, 0.02, uCam.z + sin(ang) * rad);
         vec3 toCam = normalize(vec3(uCam.x - p.x, 0.0, uCam.z - p.z));
         vec3 side = vec3(-toCam.z, 0.0, toCam.x);
-        float s = 0.06 + t * 0.12;
+        float s = (0.035 + t * 0.075) * (0.7 + aRnd.x * 0.6);
         vec3 wp = p + side * position.x * s * 2.0 + vec3(0.0, (position.y + 0.5) * s * 1.2, 0.0);
         vUv = uv; vT = t; vD = rad;
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);

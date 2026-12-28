@@ -18,7 +18,7 @@ for (const item of list.split(',')) {
     a.stroll.paused = true;
     for (let i = 0; i < +settle; i++) a.update(1 / 30);
     a.player.yaw += +look; a.engine.camera.rotation.y += +look;
-    a.engine.camera.updateMatrixWorld(); a.renderFrame(); a.renderFrame();
+    a.engine.camera.updateMatrixWorld(); a.renderFrame(3); a.renderFrame(1 / 30);
     return a.engine.renderer.domElement.toDataURL('image/png'); // read straight after drawing
   }, [route, s, look, process.env.SETTLE || 40]);
   writeFileSync(`${out}/${city}-${route}-${s}.png`, Buffer.from(url.split(',')[1], 'base64'));

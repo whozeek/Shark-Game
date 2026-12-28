@@ -27,7 +27,7 @@ export class Traffic {
     this.rng = new RNG(5);
     this.vehicles = [];
     this.lanes = [];
-    const bodyMat = patchGlossy(new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0.45 }), { strengthUniform: 'uReflCar', base: 0.08, rainbowAmt: 0.25 });
+    const bodyMat = patchGlossy(new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0.45 }), { strengthUniform: 'uReflCar', base: 0.08, rainbowAmt: 0.25, beads: true });
     const glassMat = patchGlossy(new THREE.MeshStandardMaterial({ color: 0x0b0f15, roughness: 0.05, metalness: 0.5 }), { strengthUniform: 'uReflCar', base: 0.3, rainbowAmt: 0.45 });
     const rubber = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.8 });
     const chrome = patchGlossy(new THREE.MeshStandardMaterial({ color: 0xc8ccd2, roughness: 0.25, metalness: 0.9 }), { strengthUniform: 'uReflCar', base: 0.4, rainbowAmt: 0.2 });
@@ -469,6 +469,27 @@ export class Traffic {
     this.beams.count = beamsUsed * 2;
     for (const k of ['frame', 'rider', 'helmet', 'leg', 'lamp', 'box']) this.bike[k].instanceMatrix.needsUpdate = true;
     this.beams.instanceMatrix.needsUpdate = true;
+  }
+  /** Nearby cars with heading and size, for motion blur and wheel spray. */
+  moving(cam, n) {
+    const out = [];
+    for (const v of this.vehicles) {
+      if (v.type === 'bike') continue;
+      const { x, z, ry } = this.pose(v), d = Math.hypot(x - cam.x, z - cam.z);
+      if (d < 60) out.push({ v, x, z, d, speed: v.speed, len: v.len, width: v.width, fx: Math.cos(ry), fz: -Math.sin(ry) });
+    }
+    return out.sort((a, b) => a.d - b.d).slice(0, n);
+  }
+  /** Headlamps that light the damp air, brighter when they point at you. */
+  headlamps(cam) {
+    const k = this.beamMat.uniforms.uStr.value, out = [];
+    if (k < 0.1) return out;
+    for (const c of this.moving(cam, 6)) {
+      const x = c.x + c.fx * (c.len / 2 + 0.25), z = c.z + c.fz * (c.len / 2 + 0.25), dx = cam.x - x, dz = cam.z - z, d = Math.hypot(dx, dz) || 1;
+      const w = 5.5 * k * (0.12 + 0.88 * Math.max(0, (dx * c.fx + dz * c.fz) / d)) * Math.max(0, Math.min(1, (55 - d) / 20));
+      if (w > 0.05) out.push({ x, y: 0.68, z, w });
+    }
+    return out;
   }
   /** Nearest moving vehicles for audio: [{x,z,speed,d}] */
   nearest(cam, n = 3) {

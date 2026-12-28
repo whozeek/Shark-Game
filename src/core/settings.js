@@ -22,6 +22,12 @@ export const STYLES = {
   golden: { label: 'Golden hour', sat: 1.1, contrast: 1.02, tint: [1.1, 1.0, 0.85], lift: [0.04, 0.02, 0.0], grain: 0.05, vignette: 0.3, bloom: 1.1, posterize: 0, mono: 0, warm: 0.35, soft: 0.2, chroma: 0.1 },
 };
 
+/** Split toning per style: [shadow colour, highlight colour]. */
+export const SPLIT_TONES = {
+  realistic: ['#7a8290', '#8a8478'], cozy: ['#6d7a98', '#9c8468'], dreamy: ['#7c749c', '#a08890'], neon: ['#5c6ca8', '#a4709a'], film: ['#6a8486', '#9a8662'],
+  retro: ['#7c7468', '#a4845c'], pastel: ['#7e80a0', '#a08c8e'], monochrome: ['#808080', '#808080'], cyber: ['#48809c', '#a07890'], noir: ['#74808c', '#868280'], golden: ['#74707e', '#ac8452'],
+};
+
 export const PALETTES = {
   rainbow: { label: 'Rainbow', mode: 0, colors: ['#ff4d6d', '#ffd166', '#06d6a0', '#4d96ff'] },
   purplepink: { label: 'Purple & pink', mode: 1, colors: ['#b15cff', '#ff5fa2', '#7b5cff', '#ff8ad8'] },
@@ -97,6 +103,21 @@ export const DEFAULTS = {
   moonlight: 1,
   bloom: 0.85,
   exposure: 1,
+  // Realism & colour grade
+  photoSky: true,
+  shadows: 0.85,
+  ao: 0.75,
+  shafts: 0.6,
+  motionBlur: 0.35,
+  particles: 0.7,
+  surfaceDetail: 1,
+  sss: 0.8,
+  gradeWarmth: 0,
+  gradeSat: 1,
+  gradeContrast: 1,
+  gradeShadows: 0,
+  gradeHighs: 0,
+  gradeSplit: 0.5,
   // City life
   pedestrians: 0.5,
   pedSpeed: 1,
@@ -196,7 +217,7 @@ export class Settings extends Emitter {
     const p = PRESETS.find((x) => x.id === id);
     if (!p) return;
     // Presets start from the default atmosphere so they feel distinct, but keep city/mode/audio/display choices.
-    const keep = ['city', 'mode', 'reducedMotion', 'headBob', 'lookSensitivity', 'invertY', 'walkSpeed', 'showMinimap', 'quality', 'fpsCap', 'resolutionScale', 'showFps', 'masterVol', 'musicVol', 'rainVol', 'thunderVol', 'trafficVol', 'peopleVol', 'windVol', 'ambienceVol', 'footstepsVol', 'musicOn', 'shuffle', 'umbrella', 'musicStyle'];
+    const keep = ['city', 'mode', 'reducedMotion', 'headBob', 'lookSensitivity', 'invertY', 'walkSpeed', 'showMinimap', 'quality', 'fpsCap', 'resolutionScale', 'showFps', 'masterVol', 'musicVol', 'rainVol', 'thunderVol', 'trafficVol', 'peopleVol', 'windVol', 'ambienceVol', 'footstepsVol', 'musicOn', 'shuffle', 'umbrella', 'musicStyle', 'photoSky', 'shadows', 'ao', 'shafts', 'motionBlur', 'particles', 'surfaceDetail', 'sss'];
     const base = { ...DEFAULTS };
     for (const k of keep) base[k] = this.values[k];
     this.setMany({ ...base, ...p.values });
@@ -240,7 +261,7 @@ export class Settings extends Emitter {
 export const SCHEMA_KEYS = {
   city: ['mode', 'reducedMotion', 'headBob', 'lookSensitivity', 'invertY', 'walkSpeed', 'umbrella', 'showMinimap'],
   weather: ['rainIntensity', 'rainSpeed', 'dropSize', 'rainColor', 'fog', 'mist', 'wind', 'windDir', 'puddles', 'wetness', 'clouds', 'cloudDarkness', 'cloudHeight', 'cloudSpeed', 'storm', 'thunder', 'lightning', 'timeOfDay', 'timeFlow', 'season', 'precip'],
-  style: ['style', 'palette', 'custom1', 'custom2', 'custom3', 'rainbow', 'rainbowSpeed', 'rainbowSpread', 'rainbowDir', 'rainbowSat', 'rainbowMove', 'reflections', 'reflStreet', 'reflPuddle', 'reflWindow', 'reflCar', 'reflRain', 'reflNeon', 'reflBlur', 'reflLength', 'reflColor', 'reflMotion', 'streetlights', 'storefronts', 'windowGlow', 'headlights', 'neon', 'ambient', 'moonlight', 'bloom', 'exposure'],
+  style: ['style', 'palette', 'custom1', 'custom2', 'custom3', 'rainbow', 'rainbowSpeed', 'rainbowSpread', 'rainbowDir', 'rainbowSat', 'rainbowMove', 'reflections', 'reflStreet', 'reflPuddle', 'reflWindow', 'reflCar', 'reflRain', 'reflNeon', 'reflBlur', 'reflLength', 'reflColor', 'reflMotion', 'streetlights', 'storefronts', 'windowGlow', 'headlights', 'neon', 'ambient', 'moonlight', 'bloom', 'exposure', 'photoSky', 'shadows', 'ao', 'shafts', 'motionBlur', 'particles', 'surfaceDetail', 'sss', 'gradeWarmth', 'gradeSat', 'gradeContrast', 'gradeShadows', 'gradeHighs', 'gradeSplit'],
   life: ['pedestrians', 'pedSpeed', 'umbrellaPct', 'groups', 'traffic', 'trafficSpeed', 'taxis', 'buses', 'headlightsOn', 'cyclists', 'dogs', 'citySounds', 'cityRhythm'],
   audio: ['masterVol', 'musicVol', 'musicSource', 'sleepMinutes', 'sleepOnSit', 'musicStyle', 'shuffle', 'rainVol', 'thunderVol', 'trafficVol', 'peopleVol', 'windVol', 'ambienceVol', 'footstepsVol'],
   display: ['quality', 'fpsCap', 'resolutionScale', 'showFps'],

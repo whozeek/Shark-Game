@@ -67,7 +67,7 @@ All layouts, façades, shop names and skylines are artistic interpretations, not
 - **`ui/`:** HUD, settings drawer, minimap.
 
 ## Licensing and attribution
-Everything is generated in the browser: geometry, textures, people, sound and music. No photos, map data, samples, copyrighted songs or paid services are used. The only third-party code is Three.js (MIT licence).
+Geometry, textures, people, sound and music are generated in the browser. The one exception is the sky: three photographed HDR skies from [Poly Haven](https://polyhaven.com) (`overcast_soil_puresky`, `kloppenheim_01_puresky`, `kloppenheim_07_puresky`, all CC0) are packed small and blended by time of day. No map data, samples, copyrighted songs or paid services are used. The only third-party code is Three.js (MIT licence).
 
 ## Tests
 `tests/` contains Playwright scripts that drive the running app:

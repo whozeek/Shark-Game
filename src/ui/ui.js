@@ -25,6 +25,7 @@ const I = {
 
 const fmtPct = (v) => Math.round(v * 100) + '%';
 const fmtX = (v) => v.toFixed(2) + '×';
+const fmtSigned = (v) => (v > 0 ? '+' : '') + Math.round(v * 100);
 const fmtTime = (h) => { h = ((h % 24) + 24) % 24; const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); const ap = hh >= 12 ? 'PM' : 'AM'; const h12 = hh % 12 === 0 ? 12 : hh % 12; return `${h12}:${String(mm).padStart(2, '0')} ${ap}`; };
 const fmtDeg = (v) => Math.round(v) + '°';
 
@@ -566,6 +567,23 @@ export class UI {
           ]) det.appendChild(this.renderItem(it));
           d.appendChild(det);
         } },
+        { type: 'h', label: 'Realism' },
+        { type: 'toggle', key: 'photoSky', label: 'Photographed HDR sky' },
+        { type: 'slider', key: 'shafts', label: 'Light in the air (lamps, headlights)' },
+        { type: 'slider', key: 'shadows', label: 'Soft shadows' },
+        { type: 'slider', key: 'ao', label: 'Contact shade (corners, under cars)' },
+        { type: 'slider', key: 'surfaceDetail', label: 'Surface texture (brick, stone, bark)', max: 1.5 },
+        { type: 'slider', key: 'sss', label: 'Light through leaves, umbrellas & skin' },
+        { type: 'slider', key: 'particles', label: 'Steam, spray & drizzle' },
+        { type: 'slider', key: 'motionBlur', label: 'Motion blur' },
+        { type: 'note', text: 'Battery saver leaves out shadows, contact shade, light in the air, motion blur and surface texture. “Reduced motion” always turns motion blur off.' },
+        { type: 'h', label: 'Colour grade' },
+        { type: 'slider', key: 'gradeWarmth', label: 'Cool — warm', min: -1, max: 1, step: 0.05, fmt: fmtSigned },
+        { type: 'slider', key: 'gradeSat', label: 'Colour strength', max: 1.6 },
+        { type: 'slider', key: 'gradeContrast', label: 'Contrast', min: 0.7, max: 1.4, fmt: fmtX },
+        { type: 'slider', key: 'gradeShadows', label: 'Shadows', min: -1, max: 1, step: 0.05, fmt: fmtSigned },
+        { type: 'slider', key: 'gradeHighs', label: 'Highlights', min: -1, max: 1, step: 0.05, fmt: fmtSigned },
+        { type: 'slider', key: 'gradeSplit', label: 'Film toning' },
         { type: 'h', label: 'City lights', adv: true },
         { type: 'slider', key: 'streetlights', label: 'Streetlights', max: 1.5 },
         { type: 'slider', key: 'storefronts', label: 'Storefronts', max: 1.5 },
@@ -704,7 +722,7 @@ export class UI {
           </div>`;
         } },
         { type: 'h', label: 'About' },
-        { type: 'note', text: 'Rainfall Avenue is an original app. Every building, texture, person, sound and song is generated procedurally in your browser — no photos, map imagery, samples or paid services are used. Street names are borrowed for flavour; layouts, façades, shop names and skylines are artistic interpretations, not surveys of real places. Built with Three.js (MIT licence).' },
+        { type: 'note', text: 'Rainfall Avenue is an original app. Every building, texture, person, sound and song is generated procedurally in your browser. Only the sky uses photographs: three free (CC0) HDR skies from Poly Haven, blended for the time of day. No map imagery, samples or paid services are used. Street names are borrowed for flavour; layouts, façades, shop names and skylines are artistic interpretations, not surveys of real places. Built with Three.js (MIT licence).' },
         { type: 'buttons', items: [{ label: 'Reset all settings', action: () => { if (confirm('Reset all settings to their defaults?')) { settings.reset(); this.renderTab(); } } }] },
       ],
     };

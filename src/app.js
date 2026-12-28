@@ -1,8 +1,9 @@
 // App: wires settings, engine, city, walker, stroll, audio and UI together and runs the frame loop.
 import * as THREE from 'three';
-import { settings, STYLES, PALETTES } from './core/settings.js';
+import { settings, STYLES, PALETTES, SPLIT_TONES } from './core/settings.js';
 import { resolveQuality, isTouchDevice } from './core/quality.js';
 import { Engine } from './render/engine.js';
+import { MOVERS } from './render/scenePass.js';
 import { U } from './render/shared.js';
 import { CITIES, cityMeta } from './cities/index.js';
 import { Controls } from './player/controls.js';
@@ -408,6 +409,7 @@ export class App {
       if (settings.get('showFps')) this.ui.fps.textContent = `${Math.round(1 / avg)} fps · ${eng.renderer.getPixelRatio().toFixed(2)}× · ${eng.renderer.info.render.calls} draws`;
       if (this.quality.auto && settings.get('fpsCap') !== '30' && this.started) {
         if (avg > 1 / 42 && eng.renderScale > 0.6) { eng.renderScale = Math.max(0.6, eng.renderScale - 0.1); eng.resize(); }
+        else if (avg > 1 / 32 && !eng.eco) { eng.eco = true; eng.reflector.every = 2; eng.rig.shadowEvery = 3; } // still heavy at the lowest resolution: refresh mirrors and shadows less often
         else if (avg < 1 / 57 && eng.renderScale < 1) { eng.renderScale = Math.min(1, eng.renderScale + 0.05); eng.resize(); }
       }
     }
@@ -467,7 +469,16 @@ export class App {
     const rig = eng.rig;
     rig.hour = s.cityRhythm ? U.uHour.value : 20;
     rig.scales.street = s.streetlights; rig.scales.shop = s.storefronts; rig.scales.neon = s.neon * (0.5 + 0.5 * s.reflNeon); rig.scales.headlight = s.headlights * (s.headlightsOn ? 1 : 0.1);
+    rig.shadowAmt = s.shadows; rig.volume = eng.quality.fx ? s.shafts : 0;
+    rig.heads = traffic && !(photo && P.hideCars) ? traffic.headlamps(camPos) : [];
     rig.update(dt, camPos, traffic ? traffic.dynPools : []);
+    eng.pano.amount = s.photoSky ? 1 : 0;
+    eng.pano.update(frozen ? 0 : dt, atm.night, s.cloudSpeed * 0.0012 * (1 + s.wind));
+    const near = traffic && !(photo && P.hideCars) ? traffic.moving(camPos, 10) : [];
+    eng.movers = near.filter((m) => m.speed > 0.5).slice(0, MOVERS);
+    const sp = eng.scenePass;
+    sp.ao = s.ao; sp.shafts = s.shafts; sp.blur = photo || s.reducedMotion || frozen ? 0 : s.motionBlur;
+    U.uDetail.value = s.surfaceDetail; U.uSss.value = s.sss;
     // ---- season: blend leaf colours, choose rain/sleet/snow, let snow settle or melt
     const sIdx = { spring: 0, summer: 1, autumn: 2, winter: 3 }[s.season] ?? 2;
     const tgt = [0, 0, 0, 0]; tgt[sIdx] = 1;
@@ -491,6 +502,9 @@ export class App {
       this.ui.updatePlace(this.def, ind?.name);
     }
     eng.rain.update(frozen ? 0 : dt, t, s, eng.camera, atm, { hidden: photo && P.hideRain, frozen, snow: snowP, indoor: indoorMode });
+    const underground = this.player.level;
+    eng.fxHaze = underground ? 0.1 : Math.min(1, s.fog * 0.55 + s.rainIntensity * 0.45 + s.mist * 0.2);
+    eng.air.update(frozen ? 0 : dt, camPos, s, atm, near, { hidden: underground || (photo && P.hideRain), frozen, indoor: indoorMode, snow: snowP }, eng.grade.uniforms.uRes.value.y);
     this.seasonFx.update(eng.camera, s.season, this.def.seasonal !== false, s, atm, photo && P.hideRain);
     eng.sky.update(eng.camera);
     this.applyLook(s, atm, dt, photo);
@@ -576,12 +590,15 @@ export class App {
     eng.renderer.toneMappingExposure = s.exposure * (photo ? P.exposure : 1) * (1 + U.uFlash.value * 0.25) * (1 - (this.sleepDim || 0));
     const g = eng.grade.uniforms;
     g.uTime.value = this.time;
-    g.uSat.value = st.sat; g.uContrast.value = st.contrast;
+    g.uSat.value = st.sat * s.gradeSat; g.uContrast.value = st.contrast * s.gradeContrast;
+    const [ta, tb] = SPLIT_TONES[s.style] || SPLIT_TONES.realistic, rgb = (h, k) => ((parseInt(h.slice(1), 16) >> k) & 255) / 255;
+    g.uShadeCol.value.set(rgb(ta, 16), rgb(ta, 8), rgb(ta, 0)); g.uLightCol.value.set(rgb(tb, 16), rgb(tb, 8), rgb(tb, 0));
+    g.uSplit.value = s.gradeSplit; g.uShadows.value = s.gradeShadows; g.uHighs.value = s.gradeHighs;
     g.uTint.value.set(...st.tint); g.uLift.value.set(...st.lift);
     g.uGrain.value = photo ? P.grain : st.grain; g.uVignette.value = st.vignette;
-    g.uPosterize.value = st.posterize; g.uMono.value = st.mono; g.uWarm.value = st.warm; g.uChroma.value = st.chroma; g.uSoft.value = st.soft;
+    g.uPosterize.value = st.posterize; g.uMono.value = st.mono; g.uWarm.value = st.warm + s.gradeWarmth * 1.2; g.uChroma.value = st.chroma; g.uSoft.value = st.soft;
   }
-  renderFrame() { this.engine.render(); }
+  renderFrame(dt) { this.engine.render(dt); }
 }
 
 // Exposed for debugging and automated checks.

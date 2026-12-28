@@ -2,6 +2,7 @@
 // which keeps the app fully original and license-clean.
 import * as THREE from 'three';
 import { RNG } from '../core/rng.js';
+import { makeSurfaceMap } from './surface.js';
 
 const anisotropy = { value: 8 };
 export function setAnisotropy(v) { anisotropy.value = v; }
@@ -124,6 +125,27 @@ function paintWall(ctx, W, H, ppm, o, rng) {
   }
 }
 
+/** Relief of the same wall patterns: white stands proud, black is sunk (mortar, joints). */
+function paintWallHeight(t, W, H, ppm, o) {
+  const g = (v) => { t.fillStyle = `rgb(${v},${v},${v})`; };
+  const rng = new RNG((o.seed || 1) + 991);
+  g(130); t.fillRect(0, 0, W, H);
+  const courses = (ch, bw, gap, lo, hi, vary) => {
+    g(lo); t.fillRect(0, 0, W, H);
+    let row = 0;
+    for (let y = 0; y < H; y += ch, row++) for (let x = -bw; x < W + bw; x += bw) { g(Math.round(hi - rng.f() * vary)); t.fillRect(x + (row % 2) * bw * 0.5 + gap, y + gap, bw - gap * 2, ch - gap * 2); }
+  };
+  if (o.wall === 'brick') courses(0.076 * ppm, 0.215 * ppm, 0.8, 84, 150, 34);
+  else if (o.wall === 'stone') courses(0.42 * ppm, 0.9 * ppm, 1.6, 78, 148, 20);
+  else if (o.wall === 'wood') { const pw = 0.18 * ppm; g(70); t.fillRect(0, 0, W, H); for (let x = 0; x < W; x += pw) { g(Math.round(150 - rng.f() * 26)); t.fillRect(x, 0, pw - 2, H); } }
+  else if (o.wall === 'siding') { const ph = 0.2 * ppm; for (let y = 0; y < H; y += ph) { const q = t.createLinearGradient(0, y, 0, y + ph); q.addColorStop(0, 'rgb(105,105,105)'); q.addColorStop(0.92, 'rgb(165,165,165)'); q.addColorStop(1, 'rgb(70,70,70)'); t.fillStyle = q; t.fillRect(0, y, W, ph); } }
+  else if (o.wall === 'concrete' || o.wall === 'panel') {
+    g(84); const pw = (o.wall === 'panel' ? 1.4 : 2.8) * ppm;
+    for (let x = 0; x < W; x += pw) t.fillRect(x - 1.5, 0, 3, H);
+    for (let y = 0; y < H; y += 1.6 * ppm) t.fillRect(0, y - 1.5, W, 3);
+  }
+}
+
 function drawInterior(e, x, y, w, h, rng, lit, tint) {
   // e: emissive ctx. Draw lit room behind glass.
   if (!lit) { e.fillStyle = '#000'; e.fillRect(x, y, w, h); return; }
@@ -178,6 +200,8 @@ export function makeFacade(o) {
   const [cc, c] = canvas(W, H);
   const [mc, m] = canvas(W, H);
   const [ec, e] = canvas(W, H);
+  const [hc, t] = canvas(W, H); // relief, painted alongside the colour
+  const lift = (v, x, y, w, h) => { t.fillStyle = `rgb(${v},${v},${v})`; t.fillRect(x, y, w, h); };
   m.fillStyle = '#000'; m.fillRect(0, 0, W, H);
   e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
   const style = o.windowStyle || 'sash';
@@ -187,6 +211,7 @@ export function makeFacade(o) {
 
   if (o.wall === 'glass') {
     // curtain wall
+    lift(110, 0, 0, W, H);
     c.fillStyle = o.color; c.fillRect(0, 0, W, H);
     m.fillStyle = '#fff'; m.fillRect(0, 0, W, H);
     const mull = o.mullion || '#2a2e35';
@@ -210,29 +235,32 @@ export function makeFacade(o) {
       c.fillStyle = mull; c.fillRect(0, y0 + floorH * ppm * 0.88, W, floorH * ppm * 0.12);
       m.fillStyle = '#000'; m.fillRect(0, y0 + floorH * ppm * 0.88, W, floorH * ppm * 0.12);
       e.fillStyle = '#000'; e.fillRect(0, y0 + floorH * ppm * 0.88, W, floorH * ppm * 0.12);
+      lift(165, 0, y0 + floorH * ppm * 0.88, W, floorH * ppm * 0.12);
     }
     c.fillStyle = mull; m.fillStyle = '#000';
     for (let i = 0; i <= bays * 2; i++) {
       const x = i * bayW * 0.5 * ppm;
-      c.fillRect(x - 3, 0, 6, H); m.fillRect(x - 3, 0, 6, H);
+      c.fillRect(x - 3, 0, 6, H); m.fillRect(x - 3, 0, 6, H); lift(200, x - 3, 0, 6, H);
     }
   } else {
     paintWall(c, W, H, ppm, o, rng);
+    paintWallHeight(t, W, H, ppm, o);
     for (let j = 0; j < floors; j++) {
       const yTop = j * floorH * ppm; // canvas y of floor top
       if (o.bands) {
         c.fillStyle = o.bandColor || trim;
         c.fillRect(0, yTop + floorH * ppm - 0.18 * ppm, W, 0.18 * ppm);
+        lift(225, 0, yTop + floorH * ppm - 0.18 * ppm, W, 0.18 * ppm);
         c.fillStyle = 'rgba(0,0,0,0.25)';
         c.fillRect(0, yTop + floorH * ppm, W, 3);
       }
       if (style === 'deco') {
         // continuous ribbon windows with eyebrow ledges
         const wy = yTop + 0.9 * ppm, wh = 1.5 * ppm;
-        c.fillStyle = shade(o.color, 0.85); c.fillRect(0, wy - 0.35 * ppm, W, 0.18 * ppm);
+        c.fillStyle = shade(o.color, 0.85); c.fillRect(0, wy - 0.35 * ppm, W, 0.18 * ppm); lift(230, 0, wy - 0.35 * ppm, W, 0.18 * ppm);
         for (let i = 0; i < bays; i++) {
           const x0 = (i * bayW + 0.35) * ppm, ww = (bayW - 0.7) * ppm;
-          c.fillStyle = '#1d2733'; c.fillRect(x0, wy, ww, wh);
+          c.fillStyle = '#1d2733'; c.fillRect(x0, wy, ww, wh); lift(50, x0, wy, ww, wh);
           m.fillStyle = '#fff'; m.fillRect(x0 + 3, wy + 3, ww - 6, wh - 6);
           drawInterior(e, x0 + 3, wy + 3, ww - 6, wh - 6, rng, rng.f() < lit, tint);
           c.fillStyle = trim; m.fillStyle = '#000';
@@ -260,8 +288,9 @@ export function makeFacade(o) {
           c.fillStyle = o.lintel || trim;
           if (style === 'arched') {
             c.beginPath(); c.arc(cx, y0 + w / 2, w / 2 + 0.14 * ppm, Math.PI, 0); c.fill();
-          } else c.fillRect(x0 - 0.1 * ppm, y0 - 0.22 * ppm, w + 0.2 * ppm, 0.22 * ppm);
-          c.fillRect(x0 - 0.08 * ppm, y0 + h, w + 0.16 * ppm, 0.12 * ppm);
+            t.fillStyle = 'rgb(205,205,205)'; t.beginPath(); t.arc(cx, y0 + w / 2, w / 2 + 0.14 * ppm, Math.PI, 0); t.fill();
+          } else { c.fillRect(x0 - 0.1 * ppm, y0 - 0.22 * ppm, w + 0.2 * ppm, 0.22 * ppm); lift(205, x0 - 0.1 * ppm, y0 - 0.22 * ppm, w + 0.2 * ppm, 0.22 * ppm); }
+          c.fillRect(x0 - 0.08 * ppm, y0 + h, w + 0.16 * ppm, 0.12 * ppm); lift(235, x0 - 0.08 * ppm, y0 + h, w + 0.16 * ppm, 0.12 * ppm);
           c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(x0 - 0.08 * ppm, y0 + h + 0.12 * ppm, w + 0.16 * ppm, 4);
         }
         // frame
@@ -269,6 +298,7 @@ export function makeFacade(o) {
         c.fillStyle = frame;
         if (style === 'arched') { c.beginPath(); c.arc(cx, y0 + w / 2, w / 2, Math.PI, 0); c.fill(); c.fillRect(x0, y0 + w / 2, w, h - w / 2); }
         else c.fillRect(x0, y0, w, h);
+        if (style === 'arched') { t.fillStyle = 'rgb(120,120,120)'; t.beginPath(); t.arc(cx, y0 + w / 2, w / 2, Math.PI, 0); t.fill(); lift(120, x0, y0 + w / 2, w, h - w / 2); } else lift(120, x0, y0, w, h);
         const fpx = Math.max(3, 0.06 * ppm);
         const gx = x0 + fpx, gy = y0 + fpx, gw = w - 2 * fpx, gh = h - 2 * fpx;
         // glass base (dark reflective)
@@ -281,13 +311,14 @@ export function makeFacade(o) {
           m.beginPath(); m.arc(cx, gy + gw / 2, gw / 2, Math.PI, 0); m.lineTo(gx + gw, gy + gh); m.lineTo(gx, gy + gh); m.fill();
         } else { c.fillRect(gx, gy, gw, gh); m.fillRect(gx, gy, gw, gh); }
         drawInterior(e, gx, gy, gw, gh, rng, isLit, tint);
+        lift(40, gx, style === 'arched' ? gy + gw * 0.3 : gy, gw, style === 'arched' ? gh - gw * 0.3 : gh);
         if (style === 'arched') { // mask emissive arch top
           e.fillStyle = '#000';
           e.beginPath(); e.moveTo(gx, gy); e.lineTo(gx, gy + gw / 2); e.arc(cx, gy + gw / 2, gw / 2, Math.PI, 0); e.lineTo(gx + gw, gy); e.fill();
         }
         // mullions
         c.fillStyle = frame; m.fillStyle = '#000'; e.fillStyle = 'rgba(0,0,0,0.85)';
-        const bar = (x, y, bw, bh) => { c.fillRect(x, y, bw, bh); m.fillRect(x, y, bw, bh); e.fillRect(x, y, bw, bh); };
+        const bar = (x, y, bw, bh) => { c.fillRect(x, y, bw, bh); m.fillRect(x, y, bw, bh); e.fillRect(x, y, bw, bh); lift(105, x, y, bw, bh); };
         if (style === 'wide') {
           const cols = 4, rows = 4;
           for (let k = 1; k < cols; k++) bar(gx + gw * k / cols - 2, gy, 4, gh);
@@ -306,7 +337,7 @@ export function makeFacade(o) {
           c.fillStyle = o.shutterColor || '#2f4a3a';
           c.fillRect(x0 - w * 0.45, y0, w * 0.4, h); c.fillRect(x0 + w * 1.05, y0, w * 0.4, h);
           c.fillStyle = 'rgba(0,0,0,0.25)';
-          for (let k = 0; k < h; k += 6) { c.fillRect(x0 - w * 0.45, y0 + k, w * 0.4, 2); c.fillRect(x0 + w * 1.05, y0 + k, w * 0.4, 2); }
+          for (let k = 0; k < h; k += 6) { c.fillRect(x0 - w * 0.45, y0 + k, w * 0.4, 2); c.fillRect(x0 + w * 1.05, y0 + k, w * 0.4, 2); lift(200, x0 - w * 0.45, y0 + k + 2, w * 0.4, 4); lift(200, x0 + w * 1.05, y0 + k + 2, w * 0.4, 4); }
         }
         // AC unit or flower box occasionally (painted)
         if (o.flowerBoxes && rng.chance(0.18)) {
@@ -322,7 +353,8 @@ export function makeFacade(o) {
   }
   const map = combineMask(cc, mc, true);
   const emissive = finishCanvasTex(ec, { repeat: true });
-  return { map, emissive, tileW, tileH };
+  const surface = makeSurfaceMap(hc, { depth: 2.6, rough: o.wall === 'glass' ? [0.3, 0.4] : [0.72, 0.96], grain: o.wall === 'wood' ? 0.05 : 0.09, cells: 256, seed: o.seed || 1 });
+  return { map, emissive, surface, tileW, tileH };
 }
 
 /**
@@ -436,10 +468,21 @@ export function makeShopAtlas(shops, seed = 7, opts = {}) {
   });
   const map = combineMask(cc, mc, false);
   const emissive = finishCanvasTex(ec);
-  return { map, emissive, cols, rows, count: shops.length };
+  // relief: sign band and frames stand out, glass is set back
+  const [hc, t] = canvas(W, H);
+  t.fillStyle = 'rgb(140,140,140)'; t.fillRect(0, 0, W, H);
+  t.fillStyle = 'rgb(190,190,190)';
+  for (let r = 0; r < rows; r++) { t.fillRect(0, r * ch + 6, W, 0.95 * ppm - 12); for (let k = 0; k < cols; k++) { t.fillRect(k * cw + 3, r * ch + 0.95 * ppm, 0.35 * ppm - 6, ch); t.fillRect((k + 1) * cw - 0.35 * ppm + 3, r * ch + 0.95 * ppm, 0.35 * ppm - 6, ch); } }
+  const md = m.getImageData(0, 0, W, H), hd = t.getImageData(0, 0, W, H);
+  for (let i = 0; i < md.data.length; i += 4) if (md.data[i] > 128) hd.data[i] = hd.data[i + 1] = hd.data[i + 2] = 60;
+  t.putImageData(hd, 0, 0);
+  const surface = makeSurfaceMap(hc, { depth: 1.8, rough: [0.45, 0.6], grain: 0.03, cells: 256, repeat: false, seed });
+  return { map, emissive, surface, cols, rows, count: shops.length };
 }
 
 // ---------------------------------------------------------------- ground
+/** Free the relief map together with the colour map it belongs to. */
+function withTexture(tex, surf) { if (surf) tex.addEventListener('dispose', () => surf.dispose()); return surf; }
 export function makeAsphalt(seed = 3, base = '#2c2d31') {
   const rng = new RNG(seed);
   const [cv, c] = canvas(512, 512);
@@ -460,32 +503,45 @@ export function makeAsphalt(seed = 3, base = '#2c2d31') {
     for (let k = 0; k < 8; k++) { x += rng.range(-18, 18); y += rng.range(-18, 18); c.lineTo(x, y); }
     c.stroke();
   }
-  return finishCanvasTex(cv, { repeat: true });
+  // relief: rolled stones in tar, and the same cracks sunk in
+  const [hc, t] = canvas(512, 512); const r2 = new RNG(seed + 50);
+  t.fillStyle = 'rgb(110,110,110)'; t.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 15000; i++) { const v = Math.round(90 + r2.f() * 110); t.fillStyle = `rgb(${v},${v},${v})`; t.beginPath(); t.arc(r2.f() * 512, r2.f() * 512, r2.range(0.8, 2.4), 0, 7); t.fill(); }
+  const tex = finishCanvasTex(cv, { repeat: true });
+  tex.userData.surface = withTexture(tex, makeSurfaceMap(hc, { depth: 1.3, rough: [0.8, 1], grain: 0.1, ao: 0.9, seed }));
+  return tex;
 }
 
 export function makePaving(seed = 4, o = {}) {
   const rng = new RNG(seed);
   const base = o.base || '#8d8b86';
   const [cv, c] = canvas(512, 512);
+  const [hc, t] = canvas(512, 512);
+  const done = (opt) => { const tex = finishCanvasTex(cv, { repeat: true }); tex.userData.surface = withTexture(tex, makeSurfaceMap(hc, { seed, ...opt })); return tex; };
+  t.fillStyle = 'rgb(150,150,150)'; t.fillRect(0, 0, 512, 512);
   c.fillStyle = base; c.fillRect(0, 0, 512, 512);
   if (o.kind === 'cobble') {
     const s = 512 / 10;
+    t.fillStyle = 'rgb(60,60,60)'; t.fillRect(0, 0, 512, 512);
     for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) {
       c.fillStyle = jitterColor(base, rng, 0.12);
       const ox = (y % 2) * s * 0.5;
       c.beginPath(); c.roundRect((x * s + ox) % 512 + 3, y * s + 3, s - 6, s - 6, 10); c.fill();
+      for (const wrap of [0, -512]) for (let k = 0; k < 5; k++) { const v = 90 + k * 26, q = 3 + k * 2; t.fillStyle = `rgb(${v},${v},${v})`; t.beginPath(); t.roundRect((x * s + ox) % 512 + q + wrap, y * s + q, s - q * 2, s - q * 2, 10); t.fill(); }
     }
   } else if (o.kind === 'tiles') {
     const s = 512 / 8;
+    t.fillStyle = 'rgb(70,70,70)'; t.fillRect(0, 0, 512, 512);
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
       c.fillStyle = jitterColor(base, rng, 0.06); c.fillRect(x * s + 1, y * s + 1, s - 2, s - 2);
+      const v = Math.round(150 + rng.f() * 20); t.fillStyle = `rgb(${v},${v},${v})`; t.fillRect(x * s + 1.5, y * s + 1.5, s - 3, s - 3);
     }
   } else if (o.kind === 'sand') {
     for (let i = 0; i < 20000; i++) { c.fillStyle = `rgba(${rng.f() < 0.5 ? '0,0,0' : '255,255,255'},${rng.f() * 0.12})`; c.fillRect(rng.f() * 512, rng.f() * 512, 1.5, 1.5); }
-    return finishCanvasTex(cv, { repeat: true });
+    return done({ depth: 2.5, grain: 0.3, cells: 64, rough: [0.95, 1] });
   } else if (o.kind === 'grass') {
-    for (let i = 0; i < 16000; i++) { c.fillStyle = hsl(rng.range(80, 130), 40, rng.range(15, 35), 0.6); c.fillRect(rng.f() * 512, rng.f() * 512, 1.5, rng.range(2, 6)); }
-    return finishCanvasTex(cv, { repeat: true });
+    for (let i = 0; i < 16000; i++) { c.fillStyle = hsl(rng.range(80, 130), 40, rng.range(15, 35), 0.6); const gx = rng.f() * 512, gy = rng.f() * 512, gl = rng.range(2, 6); c.fillRect(gx, gy, 1.5, gl); if (i % 2) { const v = Math.round(rng.range(90, 220)); t.fillStyle = `rgb(${v},${v},${v})`; t.fillRect(gx, gy, 1.5, gl); } }
+    return done({ depth: 1.4, grain: 0.15, rough: [0.85, 1] });
   } else {
     // concrete slabs (two per texture, 1.5m each)
     for (let i = 0; i < 4000; i++) { c.fillStyle = `rgba(${rng.f() < 0.5 ? '0,0,0' : '255,255,255'},${rng.f() * 0.08})`; c.fillRect(rng.f() * 512, rng.f() * 512, 2, 2); }
@@ -493,8 +549,9 @@ export function makePaving(seed = 4, o = {}) {
     c.fillStyle = 'rgba(0,0,0,0.35)';
     c.fillRect(0, 0, 512, 3); c.fillRect(0, 256, 512, 3);
     c.fillRect(0, 0, 3, 512); c.fillRect(256, 0, 3, 512);
+    t.fillStyle = 'rgb(60,60,60)'; for (const k of [0, 256]) { t.fillRect(0, k, 512, 3); t.fillRect(k, 0, 3, 512); }
   }
-  return finishCanvasTex(cv, { repeat: true });
+  return done({ depth: o.kind === 'cobble' ? 2.2 : 1.8, grain: 0.09, rough: [0.7, 0.95] });
 }
 
 export function makeStripes(colors = ['#ffffff', '#d8d8d8'], n = 8) {

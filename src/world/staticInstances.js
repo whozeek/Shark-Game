@@ -76,7 +76,7 @@ function cardGeo(variant, cards) {
 export function finishStatic(cb, quality) {
   const M = cb.mats;
   if (cb.parkedInst?.length) {
-    const solidMat = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.4, vertexColors: true }), { strengthUniform: 'uReflCar', base: 0.16, rainbowAmt: 0.25 }));
+    const solidMat = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.4, vertexColors: true }), { strengthUniform: 'uReflCar', base: 0.16, rainbowAmt: 0.25, beads: true }));
     // group by type and by ~90 m neighbourhood cell so far-away groups can be skipped
     const byType = new Map();
     for (const c of cb.parkedInst) {

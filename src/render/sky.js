@@ -20,6 +20,7 @@ export class Sky {
       uSun: { value: 0 },
       uSunCol: { value: new THREE.Color(1, 0.7, 0.4) },
       uBoltPos: { value: new THREE.Vector2(0, 0) },
+      uEnv: { value: 0 }, // 1 while the sky is being captured as a light source
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
@@ -30,7 +31,7 @@ export class Sky {
       fragmentShader: /* glsl */`
         ${GLSL_COMMON}
         uniform vec3 uTop, uHor, uGlowCol, uCloudCol, uMoonDir, uSunDir, uSunCol;
-        uniform float uCover, uCloudDark, uCloudH, uMoon, uSun;
+        uniform float uCover, uCloudDark, uCloudH, uMoon, uSun, uEnv;
         uniform vec2 uCloudOff, uBoltPos;
         varying vec3 vDir;
         void main(){
@@ -57,11 +58,19 @@ export class Sky {
           float vis = (1.0 - cover * fade);
           col += vec3(0.85, 0.88, 1.0) * (moon * 1.4 + halo) * uMoon * vis * smoothstep(0.0, 0.1, h);
           col = mix(col, cc, cover * fade);
+          // photographed cloud: real structure and brightness, tinted by the simulated hour, weather and city glow
+          vec3 ph = raSkyMap(d, 0.0);
+          vec3 pc = mix(mix(uHor, uTop, pow(clamp(h, 0.0, 1.0), 0.55)), uCloudCol * (1.0 - uCloudDark * 0.4), 0.6);
+          pc = pc * mix(vec3(1.0), ph, 0.95) + uGlowCol * (0.25 + 0.35 * clamp(1.4 - dot(ph, vec3(0.333)), 0.0, 1.0));
+          pc += uSunCol * pow(sd, 6.0) * 0.3 * uSun * dot(ph, vec3(0.333));
+          col = mix(col, pc, uSkyHdr * 0.82 * smoothstep(0.15, 0.6, uCover));
           // lightning lights the cloud undersides
           float bolt = exp(-length(d.xz / max(h, 0.05) * 0.2 - uBoltPos) * 1.2);
           col += uFlash * vec3(0.75, 0.8, 1.0) * (0.35 + bolt * 1.8 * thick) * fade;
           col = mix(col, col * 0.7 + raRainbowCol(d * 300.0) * 0.4, uRainbow * 0.4 * fade);
           if (h < 0.0) col = mix(col, uHor * 0.8, smoothstep(0.0, -0.1, h));
+          if (uEnv > 0.5) col = mix(uHor * 0.22 + uGlowCol * 0.5, col, smoothstep(-0.05, 0.25, h)); // streets, not sky, fill the lower half
+          else col += (raHash12(gl_FragCoord.xy) - 0.5) / 420.0;
           gl_FragColor = vec4(col, 1.0);
         }`,
     });

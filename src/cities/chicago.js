@@ -10,7 +10,7 @@ import { addSkyline } from '../world/skyline.js';
 import { elevatedPlatform } from '../world/interiors.js';
 
 export const chicago = {
-  id: 'chicago', name: 'Chicago', neighborhood: 'Riverfront Loop',
+  id: 'chicago', steam: 0.6, name: 'Chicago', neighborhood: 'Riverfront Loop',
   blurb: 'Towers along a river, steel bridges and an elevated train overhead.',
   seed: 6060, palette: { fog: '#1a2230', accent: '#7fd0ff' },
   glow: '#4a5468', vehicleMix: { car: 0.55, taxi: 0.15, suv: 0.22, van: 0.08 }, busColor: 0x3a5a8a,

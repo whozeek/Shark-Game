@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { U, POOL_COUNT } from './shared.js';
 import { isOpen } from '../world/kit.js';
 import { LAYER_NO_REFLECT } from '../world/cityBase.js';
+import { VOL_LIGHTS } from './scenePass.js';
 
 export class LightRig {
   constructor(scene) {
@@ -20,6 +21,79 @@ export class LightRig {
     this.night = 1;
     this.streetOn = 1;
     this.cones = null;
+    this.spots = []; // lamps nearby that cast real soft shadows
+    this.vol = Array.from({ length: VOL_LIGHTS }, () => ({ src: null, f: 0 }));
+    this.shadowAmt = 1; this.volume = 0; this.heads = [];
+    this.sunDir = new THREE.Vector3(0, 1, 0); this.tick = 0; this.sunAt = new THREE.Vector3(1e9, 0, 0); this.leafy = true;
+  }
+  /** Shadow-casting lamps and sun, sized by quality (none on battery saver). */
+  setShadows(q) {
+    for (const s of this.spots) { this.scene.remove(s.light, s.light.target); s.light.shadow.dispose(); s.light.dispose(); }
+    this.spots = [];
+    for (let i = 0; i < (q.lampShadows || 0); i++) {
+      const l = new THREE.SpotLight(0xffffff, 0, 20, 1.13, 0.55, 2);
+      l.castShadow = true; l.shadow.mapSize.set(q.shadowRes / 2, q.shadowRes / 2); l.shadow.camera.near = 0.35; l.shadow.bias = -0.0012; l.shadow.normalBias = 0.03; l.shadow.radius = 3.2;
+      l.shadow.autoUpdate = false; l.position.set(0, -100, 0);
+      this.scene.add(l, l.target); this.spots.push({ light: l, src: null, f: 0 });
+    }
+    const d = this.dir, on = !!q.lampShadows;
+    if (d.shadow.map && d.shadow.mapSize.x !== q.shadowRes) { d.shadow.map.dispose(); d.shadow.map = null; }
+    d.castShadow = on; d.shadow.mapSize.set(q.shadowRes || 512, q.shadowRes || 512); d.shadow.autoUpdate = false; d.shadow.needsUpdate = on;
+    const c = d.shadow.camera; c.left = c.bottom = -48; c.right = c.top = 48; c.near = 1; c.far = 330; c.updateProjectionMatrix();
+    d.shadow.bias = -0.0006; d.shadow.normalBias = 0.08; d.shadow.radius = 2.6;
+    this.shadowEvery = q.shadowEvery || 1; this.sunAt.set(1e9, 0, 0);
+  }
+  updateShadows(dt, cam) {
+    if (!this.spots.length) { U.uShIdx.value.set(-1, -1); return; }
+    this.tick++;
+    // sun or moon: the shadow box follows the walker in steps, so edges stay steady
+    this.sunDir.copy(this.dir.position).normalize();
+    const g = 4, ax = Math.round(cam.x / g) * g, az = Math.round(cam.z / g) * g, moved = ax !== this.sunAt.x || az !== this.sunAt.z;
+    const strong = this.dir.intensity > 0.14;
+    const due = strong ? this.tick % (this.shadowEvery + 1) === 0 : this.tick % 90 === 0;
+    if (moved || due) { this.sunAt.set(ax, 0, az); this.dir.shadow.needsUpdate = true; }
+    this.dir.target.position.copy(this.sunAt); this.dir.position.copy(this.sunAt).addScaledVector(this.sunDir, 170);
+    this.dir.shadow.intensity = this.shadowAmt;
+    // the nearest lamps overhead
+    const cand = [];
+    for (const L of this.city.lights) {
+      if (L.y < 1.7 || !['street', 'porch', 'shelter'].includes(L.kind)) continue;
+      const d = Math.hypot(L.x - cam.x, L.z - cam.z); if (d > 26) continue;
+      const w = this.scaleOf(L) * L.intensity; if (w < 1) continue;
+      cand.push([d - (this.spots.some((s) => s.src === L) ? 2.5 : 0) + (L.intensity < 10 ? 3 : 0), L]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    const want = cand.slice(0, this.spots.length).map((c) => c[1]);
+    this.spots.forEach((s, i) => {
+      const keep = s.src && want.includes(s.src);
+      s.f = Math.max(0, Math.min(1, s.f + (keep ? dt * 1.6 : -dt * 2.4)));
+      if (!keep && s.f <= 0) { s.src = want.find((L) => !this.spots.some((o) => o.src === L)) || null;
+        if (s.src) { const L = s.src; s.light.position.set(L.x, L.y, L.z); s.light.target.position.set(L.x, 0, L.z); s.light.color.copy(L.color); s.light.distance = L.distance; s.light.shadow.needsUpdate = true; } }
+      s.light.shadow.intensity = s.f * this.shadowAmt;
+      s.light.intensity = s.src ? s.src.intensity * this.scaleOf(s.src) * s.f * 0.8 : 0;
+      if (s.src && this.shadowAmt > 0 && (this.tick + i) % this.shadowEvery === 0) s.light.shadow.needsUpdate = true;
+    });
+  }
+  /** Hand lamps, signs, headlights and shadow maps to the light-shaft pass. */
+  writeVolumes(u) {
+    const V = u.uVL.value, C = u.uVC.value; let i = 0;
+    for (const h of this.heads) { if (i >= 5) break; V[i].set(h.x, h.y, h.z, h.w); C[i].set(1, 0.9, 0.75, 0); i++; }
+    for (const s of this.vol) {
+      if (i >= VOL_LIGHTS) break;
+      if (!s.src || s.f <= 0) continue;
+      const L = s.src, sp = this.spots.find((o) => o.src === L), down = L.kind === 'street' && L.y > 3 ? 1 : 0;
+      const k = L.intensity * this.scaleOf(L) * s.f * (isOpen(L.hours, this.hour ?? 20) ? 1 : 0.04) * (1 - (sp ? sp.f * 0.8 : 0)) * (L.kind === 'street' ? 1 : 0.55);
+      V[i].set(L.x, L.y, L.z, k); C[i].set(L.color.r, L.color.g, L.color.b, down); i++;
+    }
+    for (; i < VOL_LIGHTS; i++) V[i].w = 0;
+    this.spots.forEach((s, k) => {
+      u.uLP.value[k].set(s.light.position.x, s.light.position.y, s.light.position.z, s.light.shadow.map ? s.light.intensity * 2.1 : 0);
+      u.uLC.value[k].set(s.light.color.r, s.light.color.g, s.light.color.b);
+      u.uLM.value[k].copy(s.light.shadow.matrix); u['tL' + k].value = s.light.shadow.map?.depthTexture || null;
+    });
+    const sun = this.spots.length && this.dir.shadow.map && this.dir.intensity > 0.2 ? this.dir.intensity * 1.6 : 0;
+    u.uSunC.value.set(this.dir.color.r, this.dir.color.g, this.dir.color.b).multiplyScalar(sun);
+    u.uSunD.value.copy(this.sunDir); u.uSunM.value.copy(this.dir.shadow.matrix); u.tSun.value = this.dir.shadow.map?.depthTexture || null;
   }
   setPointCount(n) {
     for (const p of this.points) this.scene.remove(p.light);
@@ -34,6 +108,9 @@ export class LightRig {
   setCity(cb) {
     this.city = cb;
     for (const p of this.points) { p.src = null; p.f = 0; p.light.intensity = 0; }
+    for (const s of this.spots) { s.src = null; s.f = 0; s.light.intensity = 0; }
+    for (const v of this.vol) { v.src = null; v.f = 0; }
+    this.sunAt.set(1e9, 0, 0); this.timer = 0;
     if (this.cones) { this.scene.remove(this.cones); this.cones.geometry.dispose(); this.cones = null; }
     if (cb.cones.length) this.cones = buildCones(cb.cones);
     if (this.cones) { this.cones.layers.set(LAYER_NO_REFLECT); this.scene.add(this.cones); }
@@ -59,6 +136,7 @@ export class LightRig {
   }
   update(dt, camPos, dynamicPools = []) {
     const cb = this.city; if (!cb) return;
+    this.updateShadows(dt, camPos);
     this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = 0.3;
@@ -83,6 +161,19 @@ export class LightRig {
           if (slot) { slot.src = L; slot.f = 0; assigned.add(L); slot.light.position.set(L.x, L.y, L.z); slot.light.color.copy(L.color); slot.light.distance = L.distance; }
         }
       }
+      // lamps and signs that light the air
+      if (this.volume > 0) {
+        const near = [];
+        for (const L of cb.lights) {
+          const d = Math.hypot(L.x - camPos.x, L.z - camPos.z); if (d > 48) continue;
+          const w = this.scaleOf(L) * L.intensity * (isOpen(L.hours, this.hour ?? 20) ? 1 : 0.04); if (w < 0.6) continue;
+          near.push([d - Math.min(w, 26) * 0.35, L]);
+        }
+        near.sort((a, b) => a[0] - b[0]);
+        const w = this.volWant = new Set(near.slice(0, VOL_LIGHTS).map((n) => n[1]));
+        const has = new Set(this.vol.map((v) => v.src));
+        for (const L of w) { if (has.has(L)) continue; const s = this.vol.find((v) => !v.src); if (!s) break; s.src = L; s.f = 0; }
+      }
       // ground light pools: nearest analytic pools
       const pools = [];
       for (const P of cb.pools) {
@@ -95,26 +186,30 @@ export class LightRig {
       pools.sort((a, b) => a[0] - b[0]);
       this.poolList = pools;
     }
+    for (const v of this.vol) { if (!v.src) continue; v.f = Math.max(0, Math.min(1, v.f + (this.volWant?.has(v.src) ? dt : -dt) * 1.4)); if (v.f === 0 && !this.volWant?.has(v.src)) v.src = null; }
     // apply point light fades
     for (const p of this.points) {
       const want = p.src && this.wanted?.has(p.src);
       p.f = Math.max(0, Math.min(1, p.f + (want ? dt * 2.5 : -dt * 2.5)));
       if (!want && p.f === 0) p.src = null;
       p.light.intensity = p.src ? p.src.intensity * this.scaleOf(p.src) * p.f * (isOpen(p.src.hours, this.hour ?? 20) ? 1 : 0.04) : 0;
+      const sp = p.src && this.spots.find((s) => s.src === p.src); if (sp) p.light.intensity *= 1 - 0.75 * sp.f; // the shadow lamp takes over most of it
     }
     // write pool uniforms: dynamic first (headlights), then static
     const A = U.uPoolA.value, C = U.uPoolC.value;
     let i = 0;
     for (const d of dynamicPools) { if (i >= 10) break; A[i].set(d.x, d.z, d.r, d.s * this.scales.headlight); C[i].set(d.color.r, d.color.g, d.color.b); i++; }
-    const list = this.poolList || [];
+    const list = this.poolList || [], ids = [-1, -1];
     for (let k = 0; k < list.length && i < POOL_COUNT; k++, i++) {
       const [, P, s] = list[k];
+      this.spots.forEach((sp, n) => { if (sp.src && Math.abs(sp.src.x - P.x) < 0.05 && Math.abs(sp.src.z - P.z) < 0.05 && ids[n] < 0) ids[n] = i; });
       A[i].set(P.x, P.z, P.r, s); C[i].set(P.color.r, P.color.g, P.color.b);
     }
+    U.uShIdx.value.set(ids[0], ids[1]);
     for (; i < POOL_COUNT; i++) A[i].w = 0;
     if (this.cones) {
       const m = this.cones.material.uniforms;
-      m.uStrength.value = this.scales.street * this.streetOn;
+      m.uStrength.value = this.scales.street * this.streetOn * (this.volume > 0 ? 0.4 : 1);
       m.uCam.value.copy(camPos);
     }
   }
