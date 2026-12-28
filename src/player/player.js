@@ -114,6 +114,16 @@ export class Player {
       this.camera.position.set(g.x + (this.camera.position.x - g.x) * e, g.y + (this.camera.position.y - g.y) * e, g.z + (this.camera.position.z - g.z) * e);
       if (k >= 1) this.glide = null;
     }
-    this.camera.rotation.set(this.pitch + this.lookPitchOff, this.yaw + this.lookYawOff, bobOn ? Math.cos(this.bob) * 0.004 * amp : 0, 'YXZ');
+    // a head on shoulders: it dips with each footfall, turns a touch against the hips, breathes when still and leans into turns
+    let p = 0, y = 0, r = 0;
+    if (bobOn) {
+      const T = this.life = (this.life || 0) + dt, still = 1 - this.bobAmt * 0.6;
+      let dy = this.yaw - (this.yawWas ?? this.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yawWas = this.yaw;
+      this.leanAmt = (this.leanAmt || 0) + (Math.max(-1, Math.min(1, dt > 0 ? dy / dt : 0)) * 0.011 - (this.leanAmt || 0)) * Math.min(1, dt * 3);
+      p = -Math.sin(this.bob * 2 - 0.5) * 0.0026 * amp + (Math.sin(T * 1.45) * 0.0016 + Math.sin(T * 0.63 + 2) * 0.0013) * still;
+      y = Math.sin(this.bob + 0.6) * 0.0034 * amp + (Math.sin(T * 0.47) * 0.0018 + Math.sin(T * 1.13 + 1) * 0.0008) * still;
+      r = Math.cos(this.bob) * 0.0045 * amp + Math.sin(T * 0.39 + 4) * 0.0012 * still + this.leanAmt;
+    }
+    this.camera.rotation.set(this.pitch + this.lookPitchOff + p, this.yaw + this.lookYawOff + y, r, 'YXZ');
   }
 }

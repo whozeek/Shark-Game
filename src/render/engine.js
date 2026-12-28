@@ -16,7 +16,7 @@ import { SkyPano } from './skyPano.js';
 import { ScenePass, MOVERS } from './scenePass.js';
 import { AirFx } from './particles.js';
 import { addStreetCovers } from '../world/streetCovers.js';
-import { setObjectPools } from './shared.js';
+import { setObjectPools, U } from './shared.js';
 import { CityBuilder, LAYER_NO_REFLECT } from '../world/cityBase.js';
 import { Crowd } from '../world/pedestrians.js';
 import { Traffic } from '../world/traffic.js';
@@ -234,6 +234,7 @@ export class Engine {
       const bs = m.boundingSphere; if (!bs) continue;
       const d = Math.hypot(bs.center.x - c.x, bs.center.z - c.z) - bs.radius;
       m.visible = d < (m.userData.cull === 'parked' ? parkedFar : far);
+      if (m.userData.lod) m.geometry = m.userData.lod[!reflection && d < (q.id === 'hd' ? 22 : 9) ? 0 : 1];
     }
   }
   render(dt = 1 / 60) {
@@ -241,7 +242,9 @@ export class Engine {
     this.scenePass.dt = Math.min(0.1, Math.max(dt || 0, 1 / 240));
     this.scenePass.setLights(this.rig, this.fxHaze, this.movers);
     this.cullCity(true);
+    U.uMirror.value = 1; // puddles blur what they show: walls can skip their fine work
     this.reflector.update(this.scene, this.camera, 0);
+    U.uMirror.value = 0;
     this.cullCity(false);
     this.composer.render();
   }

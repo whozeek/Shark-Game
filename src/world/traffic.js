@@ -7,6 +7,7 @@ import { RNG } from '../core/rng.js';
 import { LAYER_NO_REFLECT } from './cityBase.js';
 
 const TYPES = ['sedan', 'taxi', 'suv', 'van', 'bus', 'decker'];
+const PARTS = ['body', 'glass', 'wheels', 'rims', 'wipers', 'front', 'rear', 'extra', 'trim', 'bumpers'], ROLL = ['wheels', 'rims'];
 const isBus = (v) => v.type === 'bus' || v.type === 'decker';
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
@@ -16,6 +17,21 @@ function beamGeo() {
   g.rotateZ(-Math.PI / 2); // point along +X
   g.translate(6.5, 0, 0);
   return g;
+}
+
+/** Lets wheels roll and wipers sweep: each vertex knows its pivot and axis, each vehicle its angle. */
+function patchTurning(mat) {
+  const inner = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => {
+    inner?.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec3 aPiv, aAxis; attribute float aTurn;
+      vec3 raTurn(vec3 v){ float c = cos(aTurn), s = sin(aTurn); return v * c + cross(aAxis, v) * s + aAxis * dot(aAxis, v) * (1.0 - c); }`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = raTurn(objectNormal);')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aPiv + raTurn(transformed - aPiv);');
+  };
+  mat.customProgramCacheKey = () => 'ra-turn-' + (inner ? key.call(mat) : '');
+  return mat;
 }
 
 export class Traffic {
@@ -30,16 +46,18 @@ export class Traffic {
     const bodyMat = patchGlossy(new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0.45 }), { strengthUniform: 'uReflCar', base: 0.08, rainbowAmt: 0.25, beads: true });
     const glassMat = patchGlossy(new THREE.MeshStandardMaterial({ color: 0x0b0f15, roughness: 0.05, metalness: 0.5 }), { strengthUniform: 'uReflCar', base: 0.3, rainbowAmt: 0.45 });
     const rubber = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.8 });
-    const chrome = patchGlossy(new THREE.MeshStandardMaterial({ color: 0xc8ccd2, roughness: 0.25, metalness: 0.9 }), { strengthUniform: 'uReflCar', base: 0.4, rainbowAmt: 0.2 });
+    const chromeOf = () => patchGlossy(new THREE.MeshStandardMaterial({ color: 0xc8ccd2, roughness: 0.25, metalness: 0.9 }), { strengthUniform: 'uReflCar', base: 0.4, rainbowAmt: 0.2 });
+    const chrome = chromeOf(), rimMat = patchTurning(chromeOf()), tyreMat = patchTurning(new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.85 })), bladeMat = patchTurning(new THREE.MeshStandardMaterial({ color: 0x8d939c, emissive: 0x15171b, roughness: 0.4, metalness: 0.2 }));
+    rimMat.color.set(0x9a9ea6);
     this.headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1) });
     this.tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1) });
     this.extraMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1) });
-    this.mats = [bodyMat, glassMat, rubber, chrome, this.headMat, this.tailMat, this.extraMat];
+    this.mats = [bodyMat, glassMat, rubber, chrome, rimMat, tyreMat, bladeMat, this.headMat, this.tailMat, this.extraMat];
     this.meshes = {};
     const perType = { sedan: max, taxi: max, suv: max, van: Math.ceil(max / 3), bus: Math.ceil(max / 6), decker: Math.ceil(max / 6) };
     this.capacity = perType;
     for (const t of TYPES) {
-      const p = vehicleParts(t);
+      const p = vehicleParts(t, max > 50 ? 0 : t === 'bus' || t === 'decker' ? 1 : 0);
       const n = perType[t];
       const mk = (geo, mat, colors = false) => {
         if (!geo) return null;
@@ -48,11 +66,14 @@ export class Traffic {
         im.frustumCulled = false;
         if (colors) { im.setColorAt(0, new THREE.Color()); }
         for (let i = 0; i < n; i++) im.setMatrixAt(i, ZERO);
+        if (geo.attributes.aPiv) { // geometry is shared with parked cars; the angles are ours
+          im.geometry = geo.clone(); im.geometry.setAttribute('aTurn', new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
+        }
         this.group.add(im);
         return im;
       };
       this.meshes[t] = {
-        body: mk(p.body, bodyMat, true), glass: mk(p.glass, glassMat), wheels: mk(p.wheels, rubber),
+        body: mk(p.body, bodyMat, true), glass: mk(p.glass, glassMat), wheels: mk(p.wheels, tyreMat), rims: mk(p.rims, rimMat), wipers: mk(p.wipers, bladeMat),
         front: mk(p.front, this.headMat, true), rear: mk(p.rear, this.tailMat, true), extra: mk(p.extra, this.extraMat, true),
         trim: mk(p.trim, chrome), bumpers: mk(p.bumpers, rubber),
         free: Array.from({ length: n }, (_, i) => n - 1 - i), parts: p,
@@ -216,7 +237,7 @@ export class Traffic {
     } else {
       const M = this.meshes[v.type];
       M.free.push(v.idx);
-      for (const k of ['body', 'glass', 'wheels', 'front', 'rear', 'extra', 'trim', 'bumpers']) if (M[k]) M[k].setMatrixAt(v.idx, ZERO);
+      for (const k of PARTS) if (M[k]) M[k].setMatrixAt(v.idx, ZERO);
     }
     if (v.beam >= 0) { this.beams.setMatrixAt(v.beam * 2, ZERO); this.beams.setMatrixAt(v.beam * 2 + 1, ZERO); this.beamFree.push(v.beam); v.beam = -1; }
     if (v.lane) v.lane.cars = v.lane.cars.filter((c) => c !== v);
@@ -434,10 +455,28 @@ export class Traffic {
         continue;
       }
       const M = this.meshes[v.type];
-      if (far) { for (const k of ['body', 'glass', 'wheels', 'front', 'rear', 'extra', 'trim', 'bumpers']) if (M[k]) M[k].setMatrixAt(v.idx, ZERO); if (v.beam >= 0) { this.beams.setMatrixAt(v.beam * 2, ZERO); this.beams.setMatrixAt(v.beam * 2 + 1, ZERO); } continue; }
-      const bob = Math.sin(t * 9 + v.idx) * 0.004 * Math.min(1, v.speed);
-      _m.compose(_p.set(x, L.y + bob, z), _q, _s.set(1, 1, 1));
-      for (const k of ['body', 'glass', 'wheels', 'front', 'rear', 'extra', 'trim', 'bumpers']) if (M[k]) M[k].setMatrixAt(v.idx, _m);
+      if (far) { for (const k of PARTS) if (M[k]) M[k].setMatrixAt(v.idx, ZERO); if (v.beam >= 0) { this.beams.setMatrixAt(v.beam * 2, ZERO); this.beams.setMatrixAt(v.beam * 2 + 1, ZERO); } continue; }
+      // wheels stay on the road; the body rides above them, dipping under braking and settling on its springs
+      _m.compose(_p.set(x, L.y, z), _q, _s.set(1, 1, 1));
+      for (const k of ROLL) M[k].setMatrixAt(v.idx, _m);
+      const st = Math.min(dt || 0, 0.05), acc = st > 0 ? Math.max(-7, Math.min(4, (v.speed - (v.was ?? v.speed)) / st)) : 0; v.was = v.speed;
+      let yawRate = 0; if (st > 0 && v.ry !== undefined) { yawRate = ry - v.ry; yawRate = Math.atan2(Math.sin(yawRate), Math.cos(yawRate)) / st; if (Math.abs(yawRate) > 3) yawRate = 0; } v.ry = ry;
+      const soft = isBus(v) ? 0.5 : 1; v.dip = v.dip || 0; v.lean = v.lean || 0;
+      v.dipV = (v.dipV || 0) + ((acc * 0.0042 * soft - v.dip) * 55 - (v.dipV || 0) * 7) * st; v.dip += v.dipV * st;
+      v.leanV = (v.leanV || 0) + ((yawRate * v.speed * 0.006 - v.lean) * 50 - (v.leanV || 0) * 7) * st; v.lean += v.leanV * st;
+      const road = Math.min(1, v.speed / 6), bob = (Math.sin(t * 7.3 + v.idx * 2.1) * 0.5 + Math.sin(t * 11.7 + v.idx) * 0.5) * 0.005 * road;
+      _e.set(v.lean, 0, v.dip + Math.sin(t * 5.1 + v.idx) * 0.0012 * road); _m.multiply(_body.compose(_p.set(0, bob, 0), _q2.setFromEuler(_e), _s));
+      for (const k of PARTS) if (M[k] && !ROLL.includes(k)) M[k].setMatrixAt(v.idx, _m);
+      const wr = isBus(v) ? 0.48 : v.type === 'suv' ? 0.38 : v.type === 'van' ? 0.36 : 0.33;
+      v.spin = ((v.spin || 0) - v.speed * (dt || 0) / wr) % (Math.PI * 2);
+      for (const k of ROLL) M[k].geometry.attributes.aTurn.setX(v.idx, v.spin);
+      // wipers: a pause between strokes in light rain, back and forth without rest when it pours
+      const rain = s.rainIntensity;
+      if (rain > 0.04 || v.wipe > 0) {
+        if (!(v.wipe > 0)) { v.wait = (v.wait ?? v.idx % 7 * 0.4) - st; if (v.wait <= 0 && rain > 0.04) { v.wipe = 1e-4; v.wait = Math.max(0, 2.6 - rain * 4.2); } }
+        if (v.wipe > 0) { v.wipe += st * (rain > 0.75 ? 1.15 : 0.8); if (v.wipe >= 1) v.wipe = 0; }
+      }
+      M.wipers.geometry.attributes.aTurn.setX(v.idx, (0.5 - 0.5 * Math.cos((v.wipe || 0) * Math.PI * 2)) * (isBus(v) ? 1.75 : 1.6) * WIPE);
       const blink = v.hazard && Math.sin(t * 9) > 0;
       const br = v.braking > 0.5 ? 2.6 : 1;
       if (v.hazard) { M.rear.setColorAt(v.idx, blink ? _brake.setRGB(4, 9, 0) : _brake.setRGB(0.4, 0.4, 0.4)); M.front.setColorAt(v.idx, blink ? _brake.setRGB(1.6, 0.9, 0.1) : _brake.setRGB(0.7, 0.7, 0.7)); }
@@ -460,7 +499,7 @@ export class Traffic {
     for (const v of this.vehicles) usedBy[v.type] = Math.max(usedBy[v.type] || 0, v.idx + 1);
     for (const t2 of TYPES) {
       const M = this.meshes[t2];
-      for (const k of ['body', 'glass', 'wheels', 'front', 'rear', 'extra', 'trim', 'bumpers']) if (M[k]) { M[k].count = usedBy[t2] || 0; M[k].instanceMatrix.needsUpdate = true; if (M[k].instanceColor) M[k].instanceColor.needsUpdate = true; }
+      for (const k of PARTS) if (M[k]) { M[k].count = usedBy[t2] || 0; M[k].instanceMatrix.needsUpdate = true; if (M[k].geometry.attributes.aTurn) M[k].geometry.attributes.aTurn.needsUpdate = true; if (M[k].instanceColor) M[k].instanceColor.needsUpdate = true; }
     }
     const bikes = usedBy.bike || 0;
     for (const k of ['frame', 'rider', 'helmet', 'lamp', 'box']) this.bike[k].count = bikes;
@@ -514,12 +553,12 @@ export class Traffic {
   dispose() {
     for (const v of this.vehicles) this.release(v);
     this.scene.remove(this.group);
-    this.group.traverse((o) => { if (o.isInstancedMesh) { o.dispose(); } });
+    this.group.traverse((o) => { if (o.isInstancedMesh) { if (o.geometry.attributes.aTurn) o.geometry.dispose(); o.dispose(); } });
     for (const m of this.mats) m.dispose();
     this.beamMat.dispose();
   }
 }
-const _brake = new THREE.Color();
+const _brake = new THREE.Color(), _body = new THREE.Matrix4(), _q2 = new THREE.Quaternion(), WIPE = 1;
 function bez(a, c, b, t) { const u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]; }
 function bezD(a, c, b, t) { return [2 * (1 - t) * (c[0] - a[0]) + 2 * t * (b[0] - c[0]), 2 * (1 - t) * (c[1] - a[1]) + 2 * t * (b[1] - c[1])]; }
 const _warm = new THREE.Color(1, 0.9, 0.75);

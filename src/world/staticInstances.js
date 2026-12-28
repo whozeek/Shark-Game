@@ -2,7 +2,7 @@
 // parked cars and tree canopies. Each shape is stored on the GPU once and drawn many times,
 // which cuts New York's geometry by millions of vertices — important on phones.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { vehicleParts } from './vehicleGeo.js';
 import { patchGlossy, patchWash } from '../render/shared.js';
 import { makeLeafCards } from '../render/textures.js';
@@ -27,16 +27,19 @@ function colored(geo, hex) {
 }
 
 const solidCache = new Map();
-function parkedSolid(type) {
-  if (solidCache.has(type)) return solidCache.get(type);
-  const p = vehicleParts(type);
+function parkedSolid(type, lod = 0) {
+  const key = type + lod;
+  if (solidCache.has(key)) return solidCache.get(key);
+  const p = vehicleParts(type, lod);
   const parts = [colored(p.body, 0xffffff), colored(p.glass, 0x0d1118), colored(p.wheels, 0x151515), colored(p.rear, 0x5a0e0e), colored(p.front, 0xbfc4c9)];
+  if (p.rims) parts.push(colored(p.rims, 0x8c9096));
+  if (p.wipers) parts.push(colored(p.wipers, 0x101114));
   if (p.extra) parts.push(colored(p.extra, 0xf2e6b0));
   if (p.trim) parts.push(colored(p.trim, 0x9a9ea4));
   if (p.bumpers) parts.push(colored(p.bumpers, 0x222326));
-  const g = mergeGeometries(parts);
+  const g = mergeVertices(mergeGeometries(parts), 1e-4);
   g.computeBoundingSphere();
-  solidCache.set(type, g);
+  solidCache.set(key, g);
   return g;
 }
 
@@ -77,10 +80,10 @@ export function finishStatic(cb, quality) {
   const M = cb.mats;
   if (cb.parkedInst?.length) {
     const solidMat = cb.track(patchGlossy(new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.4, vertexColors: true }), { strengthUniform: 'uReflCar', base: 0.16, rainbowAmt: 0.25, beads: true }));
-    // group by type and by ~90 m neighbourhood cell so far-away groups can be skipped
+    // group by type and by ~45 m neighbourhood cell so far-away groups can be skipped
     const byType = new Map();
     for (const c of cb.parkedInst) {
-      const key = c.type + '|' + Math.floor(c.x / 90) + '|' + Math.floor(c.z / 90);
+      const key = c.type + '|' + Math.floor(c.x / 45) + '|' + Math.floor(c.z / 45);
       if (!byType.has(key)) byType.set(key, []); byType.get(key).push(c);
     }
     for (const [key, list] of byType) {
@@ -92,7 +95,7 @@ export function finishStatic(cb, quality) {
         solid.setMatrixAt(i, _m);
         solid.setColorAt(i, new THREE.Color(c.color));
       });
-      for (const im of [solid]) { im.computeBoundingSphere(); im.name = 'parked-' + type; im.userData.cull = 'parked'; cb.group.add(im); (cb.cullInst || (cb.cullInst = [])).push(im); }
+      for (const im of [solid]) { im.computeBoundingSphere(); im.name = 'parked-' + type; im.userData.cull = 'parked'; im.userData.lod = [parkedSolid(type), parkedSolid(type, 1)]; cb.group.add(im); (cb.cullInst || (cb.cullInst = [])).push(im); }
     }
   }
   if (cb.leafInst?.length) {

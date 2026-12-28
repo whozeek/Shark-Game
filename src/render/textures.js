@@ -158,6 +158,7 @@ function drawInterior(e, x, y, w, h, rng, lit, tint) {
   g.addColorStop(0.5, hsl(hue, sat, lig));
   g.addColorStop(1, hsl(hue, sat, lig * 0.55));
   e.fillStyle = g; e.fillRect(x, y, w, h);
+  e.save(); e.beginPath(); e.rect(x, y, w, h); e.clip(); // nothing painted inside a room may spill onto the wall
   const r = rng.f();
   if (r < 0.35) { // curtains
     e.fillStyle = hsl(hue, sat * 0.8, Math.min(85, lig * 1.35));
@@ -185,6 +186,7 @@ function drawInterior(e, x, y, w, h, rng, lit, tint) {
     e.beginPath(); e.arc(px, y + h * 0.35, w * 0.07, 0, Math.PI * 2); e.fill();
     e.fillRect(px - w * 0.11, y + h * 0.43, w * 0.22, h * 0.6);
   }
+  e.restore();
 }
 
 /**
@@ -354,7 +356,9 @@ export function makeFacade(o) {
   const map = combineMask(cc, mc, true);
   const emissive = finishCanvasTex(ec, { repeat: true });
   const surface = makeSurfaceMap(hc, { depth: 2.6, rough: o.wall === 'glass' ? [0.3, 0.4] : [0.72, 0.96], grain: o.wall === 'wood' ? 0.05 : 0.09, cells: 256, seed: o.seed || 1 });
-  return { map, emissive, surface, tileW, tileH };
+  const glassy = o.wall === 'glass';
+  const room = { bays: glassy ? bays * 2 : bays, floors, bayW: glassy ? bayW / 2 : bayW, floorH, lit, cool: tint === 'cool' ? 0.75 : tint === 'mixed' ? 0.4 : glassy ? 0.3 : 0.1, open: glassy };
+  return { map, emissive, surface, tileW, tileH, room };
 }
 
 /**

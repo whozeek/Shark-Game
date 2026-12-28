@@ -54,9 +54,29 @@ export class AirFx {
       });
       this.motes = new THREE.Points(g, mat); this.motes.renderOrder = 9; this.group.add(this.motes);
     }
+    this.drops = null;
+    if (q.drips) {
+      const base = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position);
+      this.aS = new THREE.InstancedBufferAttribute(new Float32Array(q.drips * 4).fill(-99), 4).setUsage(THREE.DynamicDrawUsage); // x, y, z, moment it let go
+      g.setAttribute('aS', this.aS); this.dropAt = 0; this.dropDue = 0;
+      const mat = new THREE.ShaderMaterial({ uniforms: { ...U, uFog: this.fogCol }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        vertexShader: /* glsl */`${POOLS} uniform float uTime; attribute vec4 aS; varying vec2 vC; varying vec3 vL; varying float vK;
+          void main(){ float t = uTime - aS.w, hang = 0.35, g0 = 0.16, fall = sqrt(max(aS.y - g0, 0.0) / 4.6), f = t - hang; vec2 q = position.xy; vC = q * 2.0; vec4 v; vK = 1.0;
+            vec3 p = aS.xyz;
+            if (t < 0.0 || f > fall + 0.22) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+            if (f < fall) { // swells on the edge, then falls faster and faster, stretched by its own speed
+              f = max(f, 0.0); p.y -= 4.6 * f * f; float len = 0.018 + min(9.2 * f, 9.0) * 0.022; v = viewMatrix * vec4(p, 1.0);
+              vec3 up = mat3(viewMatrix) * vec3(0.0, 1.0, 0.0); float s = smoothstep(0.0, hang, t); v.xyz += up * q.y * len + vec3(q.x * 0.011 * s * (1.0 + max(-v.z, 0.0) * 0.06), 0.0, 0.0);
+            } else { float k = (f - fall) / 0.22; vK = -(1.0 - k); p.y = g0 + 0.012; p.xz += q * (0.03 + 0.15 * k); v = viewMatrix * vec4(p, 1.0); }
+            vL = poolAt(vec3(p.x, min(p.y, 2.5), p.z)); gl_Position = projectionMatrix * v; }`,
+        fragmentShader: /* glsl */`uniform vec3 uFog; varying vec2 vC; varying vec3 vL; varying float vK;
+          void main(){ float a; if (vK > 0.0) a = smoothstep(1.0, 0.3, abs(vC.x)) * smoothstep(1.0, 0.6, abs(vC.y)) * 0.62; else { float r = length(vC); a = smoothstep(0.28, 0.0, abs(r - 0.7)) * -vK * 0.5; }
+            gl_FragColor = vec4(uFog * 2.2 + 0.05 + vL * 0.8, a); }` });
+      this.drops = new THREE.Mesh(g, mat); this.drops.renderOrder = 7; this.group.add(this.drops);
+    }
     for (const m of this.group.children) { m.frustumCulled = false; m.layers.set(LAYER_NO_REFLECT); }
   }
-  setCity(cb) { this.vents = cb.vents || []; if (this.list) for (const p of this.list) p.life = 0; }
+  setCity(cb) { this.edges = cb.dripEdges || []; this.nearEdges = []; this.edgeT = 0; this.vents = cb.vents || []; if (this.list) for (const p of this.list) p.life = 0; }
   emit(x, y, z, vx, vy, vz, size, grow, alpha, max) {
     const p = this.list[this.next]; this.next = (this.next + 1) % this.n;
     if (p.life > 0 && p.life / p.max > 0.45) return; // the pool is full of younger puffs
@@ -71,6 +91,20 @@ export class AirFx {
       u.uAmt.value = amt * Math.min(1, s.rainIntensity * 1.3 + s.mist * 0.35) * (0.2 + atm.night); u.uPx.value = pixels;
       u.uOff.value.x = (u.uOff.value.x + wx * dt) % 26; u.uOff.value.z = (u.uOff.value.z + wz * dt) % 26; u.uOff.value.y = (u.uOff.value.y - (snow ? 0.5 : 0.9) * dt) % 6.5;
     }
+    if (this.drops) {
+      const run = Math.min(1, s.rainIntensity * 1.6) * (1 - snow) * amt; this.drops.visible = run > 0.02;
+      if (run > 0.02 && !frozen) {
+        this.edgeT -= dt;
+        if (this.edgeT <= 0) { this.edgeT = 0.6; this.nearEdges = this.edges.filter((e) => e.y < 13 && Math.hypot(Math.max(0, Math.abs(e.x - cam.x) - e.w * e.ux), Math.max(0, Math.abs(e.z - cam.z) - e.w * e.uz)) < 16); this.edgeLen = this.nearEdges.reduce((n, e) => n + e.w, 0); }
+        const n = this.aS.count; this.dropDue = Math.min(12, this.dropDue + dt * run * Math.min(n / 1.6, this.edgeLen * 5));
+        while (this.dropDue >= 1 && this.nearEdges.length) {
+          this.dropDue -= 1;
+          let k = Math.random() * this.edgeLen, e = this.nearEdges[0]; for (const o of this.nearEdges) { if ((k -= o.w) <= 0) { e = o; break; } }
+          const u = Math.floor((Math.random() * 2 - 1) * e.w / 0.23) * 0.23 + Math.sin(e.x + e.z) * 0.1; // drops gather at the same few spots
+          this.aS.setXYZW(this.dropAt, e.x + e.ux * u, e.y, e.z + e.uz * u, U.uTime.value + Math.random() * 0.1); this.dropAt = (this.dropAt + 1) % n; this.aS.needsUpdate = true;
+        }
+      }
+    }
     if (!this.puffs || frozen) return;
     this.fogCol.value.copy(atm.fogCol);
     const wet = s.wetness * Math.min(1, s.rainIntensity * 2) * (1 - snow);
@@ -84,7 +118,7 @@ export class AirFx {
       if (c.speed < 3 || c.d > 40) continue;
       c.v.spray = (c.v.spray || 0) + dt * c.speed * 1.6 * amt;
       while (c.v.spray > 1) { c.v.spray -= 1; const sd = Math.random() < 0.5 ? 1 : -1, w = c.width * 0.42 * sd;
-        this.emit(c.x - c.fx * c.len * 0.42 - c.fz * w, 0.22, c.z - c.fz * c.len * 0.42 + c.fx * w, c.fx * c.speed * 0.35 - c.fz * sd * 0.5, 0.55, c.fz * c.speed * 0.35 + c.fx * sd * 0.5, 0.35, 1.5, 0.16 * wet * Math.min(1, c.speed / 8), 0.75); }
+        this.emit(c.x - c.fx * c.len * 0.42 - c.fz * w, 0.22, c.z - c.fz * c.len * 0.42 + c.fx * w, c.fx * c.speed * 0.35 - c.fz * sd * 0.5, 0.55, c.fz * c.speed * 0.35 + c.fx * sd * 0.5, 0.35, 1.7, 0.24 * wet * Math.min(1, c.speed / 8), 0.85); }
     }
     const P = this.aP.array, D = this.aD.array;
     this.list.forEach((p, i) => {

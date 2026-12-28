@@ -66,7 +66,7 @@ export function facadeMaterials(cb, specs) {
   return specs.map((spec, i) => {
     const f = makeFacade({ seed: (spec.seed ?? 100) + i * 17, ...spec });
     cb.track(f.map); cb.track(f.emissive); if (f.surface) cb.track(f.surface);
-    const mat = patchFacade(new THREE.MeshStandardMaterial({ map: f.map, emissiveMap: f.emissive, emissive: 0xffffff, emissiveIntensity: 1, roughness: spec.roughness ?? 0.85, metalness: 0 }), { surface: f.surface });
+    const mat = patchFacade(new THREE.MeshStandardMaterial({ map: f.map, emissiveMap: f.emissive, emissive: 0xffffff, emissiveIntensity: 1, roughness: spec.roughness ?? 0.85, metalness: 0 }), { surface: f.surface, room: f.room });
     cb.track(mat);
     cb.windowMats.push(mat);
     return { mat, tileW: f.tileW, tileH: f.tileH, spec };
@@ -76,7 +76,7 @@ export function facadeMaterials(cb, specs) {
 export function shopMaterial(cb, shops, seed, opts) {
   const a = makeShopAtlas(shops, seed, opts);
   cb.track(a.map); cb.track(a.emissive); if (a.surface) cb.track(a.surface);
-  const mat = cb.track(patchFacade(new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.7, vertexColors: true }), { parallax: 0.006, shop: true, surface: a.surface }));
+  const mat = cb.track(patchFacade(new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.7, vertexColors: true }), { parallax: 0.006, shop: true, surface: a.surface, atlas: { cols: a.cols, rows: a.rows } }));
   cb.shopMats.push(mat);
   return { mat, atlas: a, shops };
 }
@@ -208,8 +208,16 @@ export function building(cb, b, o) {
   if (o.collide !== false) cb.col.addRect(b.x0, b.z0, b.x1, b.z1);
 }
 
+/** Remember an edge that rain runs off, so drops can fall from it. */
+export function dripEdge(cb, side, b, y, out, len) {
+  const S = SIDES[side], horiz = side === 'n' || side === 's', w = (len ?? (horiz ? b.x1 - b.x0 : b.z1 - b.z0)) / 2;
+  const cx = side === 'e' ? b.x1 : side === 'w' ? b.x0 : (b.x0 + b.x1) / 2, cz = side === 's' ? b.z1 : side === 'n' ? b.z0 : (b.z0 + b.z1) / 2;
+  (cb.dripEdges || (cb.dripEdges = [])).push({ x: cx + S.nx * out, z: cz + S.nz * out, ux: horiz ? 1 : 0, uz: horiz ? 0 : 1, w, y });
+}
+
 export function cornice(cb, side, b, y, h, d, color, brackets = false) {
   const S = SIDES[side];
+  dripEdge(cb, side, b, y - 0.02, d + 0.02);
   const horiz = side === 'n' || side === 's';
   const len = (horiz ? b.x1 - b.x0 : b.z1 - b.z0) + 0.2;
   const cx = side === 'e' ? b.x1 : side === 'w' ? b.x0 : (b.x0 + b.x1) / 2;
@@ -252,6 +260,7 @@ export function awning(cb, side, b, y, o) {
   vg.rotateY(SIDES[side].ry);
   vg.translate(cx + S.nx * depth, y - drop - 0.15, cz + S.nz * depth);
   cb.batch.addGeometry(vg, mat, o.color);
+  dripEdge(cb, side, b, y - drop - 0.3, depth + 0.02, len);
   // shelter area for the player
   const x0 = horiz ? cx - len / 2 : Math.min(cx, cx + S.nx * depth);
   const x1 = horiz ? cx + len / 2 : Math.max(cx, cx + S.nx * depth);

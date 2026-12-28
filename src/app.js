@@ -456,7 +456,7 @@ export class App {
     const onRoad = !this.player.level && cb.groundAt && cb.groundAt(this.player.x, this.player.z) < 0.05;
     const crowd = eng.crowd, traffic = eng.traffic;
     const beat = this.music?.playing ? (performance.now() / 1000) * ((this.music.source === 'builtin' ? this.music.current().bpm : 90) || 80) / 60 % 1 : undefined;
-    if (crowd) crowd.update(frozen ? 0 : dt, t, { beat, cam: camPos, player: playerPos, rain: s.rainIntensity, frozen, hidePeople: photo && P.hidePeople, viewDist: eng.quality.viewDist });
+    if (crowd) crowd.update(frozen ? 0 : dt, t, { beat, cam: camPos, player: playerPos, rain: s.rainIntensity, puddles: s.puddles * Math.min(1, s.wetness * (0.55 + s.rainIntensity)), frozen, hidePeople: photo && P.hidePeople, viewDist: eng.quality.viewDist });
     if (traffic) traffic.update(frozen ? 0 : dt, t, { settings: s, cam: camPos, obstacles: onRoad && !photo ? [playerPos] : [], peds: crowd ? crowd.crossing() : [], trafficMul: this.rhythm('traffic'), hour: s.timeOfDay, rhythmOn: s.cityRhythm, night: atm.night, haze: Math.min(1, s.fog * 0.6 + s.rainIntensity * 0.6), frozen, hideCars: photo && P.hideCars });
     for (const a of cb.animated) a.update(dt, t);
     for (const lv of Object.values(cb.levels || {})) if (lv.trainMesh) lv.trainMesh.visible = this.player.level === lv.name;
@@ -478,6 +478,10 @@ export class App {
     eng.movers = near.filter((m) => m.speed > 0.5).slice(0, MOVERS);
     const sp = eng.scenePass;
     sp.ao = s.ao; sp.shafts = s.shafts; sp.blur = photo || s.reducedMotion || frozen ? 0 : s.motionBlur;
+    const under = this.player.level ? 0 : 1, damp = Math.min(1, s.fog * 0.7 + s.rainIntensity * 0.5 + s.mist * 0.5);
+    sp.haze = s.lightHaze * (0.25 + damp * 0.9) * under; sp.focus = photo ? 0 : s.depthBlur; sp.flare = s.lensFlare; sp.time = t;
+    sp.mist = s.groundMist * (0.15 + damp) * 0.011 * under; sp.mistColor = this.mistCol = (this.mistCol || new THREE.Color()).copy(atm.fogCol).multiplyScalar(1.25);
+    U.uRooms.value = s.rooms ? 1 : 0; U.uRunoff.value = s.wallWater * Math.min(1, s.rainIntensity * 1.7) * (1 - (this.snowP || 0));
     U.uDetail.value = s.surfaceDetail; U.uSss.value = s.sss;
     // ---- season: blend leaf colours, choose rain/sleet/snow, let snow settle or melt
     const sIdx = { spring: 0, summer: 1, autumn: 2, winter: 3 }[s.season] ?? 2;
@@ -595,7 +599,7 @@ export class App {
     g.uShadeCol.value.set(rgb(ta, 16), rgb(ta, 8), rgb(ta, 0)); g.uLightCol.value.set(rgb(tb, 16), rgb(tb, 8), rgb(tb, 0));
     g.uSplit.value = s.gradeSplit; g.uShadows.value = s.gradeShadows; g.uHighs.value = s.gradeHighs;
     g.uTint.value.set(...st.tint); g.uLift.value.set(...st.lift);
-    g.uGrain.value = photo ? P.grain : st.grain; g.uVignette.value = st.vignette;
+    g.uGrain.value = photo ? P.grain : st.grain * s.filmGrain; g.uVignette.value = st.vignette;
     g.uPosterize.value = st.posterize; g.uMono.value = st.mono; g.uWarm.value = st.warm + s.gradeWarmth * 1.2; g.uChroma.value = st.chroma; g.uSoft.value = st.soft;
   }
   renderFrame(dt) { this.engine.render(dt); }

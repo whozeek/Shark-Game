@@ -112,6 +112,13 @@ export const DEFAULTS = {
   particles: 0.7,
   surfaceDetail: 1,
   sss: 0.8,
+  rooms: true,
+  wallWater: 0.8,
+  lightHaze: 0.5,
+  groundMist: 0.5,
+  depthBlur: 0.35,
+  lensFlare: 0.4,
+  filmGrain: 1,
   gradeWarmth: 0,
   gradeSat: 1,
   gradeContrast: 1,
@@ -217,7 +224,7 @@ export class Settings extends Emitter {
     const p = PRESETS.find((x) => x.id === id);
     if (!p) return;
     // Presets start from the default atmosphere so they feel distinct, but keep city/mode/audio/display choices.
-    const keep = ['city', 'mode', 'reducedMotion', 'headBob', 'lookSensitivity', 'invertY', 'walkSpeed', 'showMinimap', 'quality', 'fpsCap', 'resolutionScale', 'showFps', 'masterVol', 'musicVol', 'rainVol', 'thunderVol', 'trafficVol', 'peopleVol', 'windVol', 'ambienceVol', 'footstepsVol', 'musicOn', 'shuffle', 'umbrella', 'musicStyle', 'photoSky', 'shadows', 'ao', 'shafts', 'motionBlur', 'particles', 'surfaceDetail', 'sss'];
+    const keep = ['city', 'mode', 'reducedMotion', 'headBob', 'lookSensitivity', 'invertY', 'walkSpeed', 'showMinimap', 'quality', 'fpsCap', 'resolutionScale', 'showFps', 'masterVol', 'musicVol', 'rainVol', 'thunderVol', 'trafficVol', 'peopleVol', 'windVol', 'ambienceVol', 'footstepsVol', 'musicOn', 'shuffle', 'umbrella', 'musicStyle', 'photoSky', 'shadows', 'ao', 'shafts', 'motionBlur', 'particles', 'surfaceDetail', 'sss', 'rooms', 'wallWater', 'lightHaze', 'groundMist', 'depthBlur', 'lensFlare', 'filmGrain'];
     const base = { ...DEFAULTS };
     for (const k of keep) base[k] = this.values[k];
     this.setMany({ ...base, ...p.values });
@@ -261,7 +268,7 @@ export class Settings extends Emitter {
 export const SCHEMA_KEYS = {
   city: ['mode', 'reducedMotion', 'headBob', 'lookSensitivity', 'invertY', 'walkSpeed', 'umbrella', 'showMinimap'],
   weather: ['rainIntensity', 'rainSpeed', 'dropSize', 'rainColor', 'fog', 'mist', 'wind', 'windDir', 'puddles', 'wetness', 'clouds', 'cloudDarkness', 'cloudHeight', 'cloudSpeed', 'storm', 'thunder', 'lightning', 'timeOfDay', 'timeFlow', 'season', 'precip'],
-  style: ['style', 'palette', 'custom1', 'custom2', 'custom3', 'rainbow', 'rainbowSpeed', 'rainbowSpread', 'rainbowDir', 'rainbowSat', 'rainbowMove', 'reflections', 'reflStreet', 'reflPuddle', 'reflWindow', 'reflCar', 'reflRain', 'reflNeon', 'reflBlur', 'reflLength', 'reflColor', 'reflMotion', 'streetlights', 'storefronts', 'windowGlow', 'headlights', 'neon', 'ambient', 'moonlight', 'bloom', 'exposure', 'photoSky', 'shadows', 'ao', 'shafts', 'motionBlur', 'particles', 'surfaceDetail', 'sss', 'gradeWarmth', 'gradeSat', 'gradeContrast', 'gradeShadows', 'gradeHighs', 'gradeSplit'],
+  style: ['style', 'palette', 'custom1', 'custom2', 'custom3', 'rainbow', 'rainbowSpeed', 'rainbowSpread', 'rainbowDir', 'rainbowSat', 'rainbowMove', 'reflections', 'reflStreet', 'reflPuddle', 'reflWindow', 'reflCar', 'reflRain', 'reflNeon', 'reflBlur', 'reflLength', 'reflColor', 'reflMotion', 'streetlights', 'storefronts', 'windowGlow', 'headlights', 'neon', 'ambient', 'moonlight', 'bloom', 'exposure', 'photoSky', 'shadows', 'ao', 'shafts', 'motionBlur', 'particles', 'surfaceDetail', 'sss', 'rooms', 'wallWater', 'lightHaze', 'groundMist', 'depthBlur', 'lensFlare', 'filmGrain', 'gradeWarmth', 'gradeSat', 'gradeContrast', 'gradeShadows', 'gradeHighs', 'gradeSplit'],
   life: ['pedestrians', 'pedSpeed', 'umbrellaPct', 'groups', 'traffic', 'trafficSpeed', 'taxis', 'buses', 'headlightsOn', 'cyclists', 'dogs', 'citySounds', 'cityRhythm'],
   audio: ['masterVol', 'musicVol', 'musicSource', 'sleepMinutes', 'sleepOnSit', 'musicStyle', 'shuffle', 'rainVol', 'thunderVol', 'trafficVol', 'peopleVol', 'windVol', 'ambienceVol', 'footstepsVol'],
   display: ['quality', 'fpsCap', 'resolutionScale', 'showFps'],

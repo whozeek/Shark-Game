@@ -2,6 +2,8 @@
 //  - ambient occlusion: soft contact shade where surfaces meet
 //  - volumetric light: exact glow of lamps, signs and headlights in the wet air, plus shafts broken by real shadows
 //  - motion blur: a camera shutter for your own turning and walking, and for passing cars
+// The lens adds its own part: soft focus that follows what you look at, haze that spreads distant
+// lights, mist that pools near the ground, and a faint flare when a bright light faces you.
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
@@ -22,7 +24,7 @@ export class ScenePass extends Pass {
     this.needsSwap = this.fx;
     this.size = new THREE.Vector2(1, 1);
     this.prevVP = new THREE.Matrix4(); this.vp = new THREE.Matrix4(); this.prevPos = new THREE.Vector3(1e9, 0, 0);
-    this.ao = 0.7; this.shafts = 0.6; this.blur = 0; this.dt = 1 / 60;
+    this.haze = 0.5; this.focus = 0.3; this.flare = 0.4; this.mist = 0; this.time = 0; this.ao = 0.7; this.shafts = 0.6; this.blur = 0; this.dt = 1 / 60;
     if (!this.fx) return;
     const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
     this.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.msaa || 0, depthTexture: depth });
@@ -125,14 +127,31 @@ export class ScenePass extends Pass {
         }`,
     });
     this.outMat = new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, defines: { MB: q.blurTaps, MOVERS },
+      depthTest: false, depthWrite: false, defines: { MB: q.blurTaps, MOVERS, SOFT: q.softTaps || 6 },
       uniforms: {
+        uHaze: { value: 0 }, uDof: { value: 0 }, tFocus: { value: null }, uAsp: { value: 1 }, uMist: { value: new THREE.Vector4() }, uT: { value: 0 },
+        uFl: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) }, uFlC: { value: Array.from({ length: 3 }, () => new THREE.Vector3()) },
         ...common, tScene: { value: this.rt.texture }, tFx: { value: null }, uFxPix: { value: new THREE.Vector2() }, uAo: { value: 0.7 }, uShut: { value: 0 },
         uCam: { value: new THREE.Matrix4() }, uPrev: { value: new THREE.Matrix4() }, uNow: { value: new THREE.Matrix4() },
         uMvP: { value: Array.from({ length: MOVERS }, () => new THREE.Vector4()) }, uMvV: { value: Array.from({ length: MOVERS }, () => new THREE.Vector4()) },
       },
-      vertexShader: VERT,
+      // each flare checks a few depth samples around its light once per corner, so it fades as things pass in front
+      vertexShader: /* glsl */`varying vec2 vUv; varying vec3 vSeen; uniform sampler2D tDepth; uniform vec2 uNF; uniform vec4 uFl[3]; uniform float uAsp;
+        float seen(vec4 f){ if (f.w <= 0.0) return 0.0; float s = 0.0; for (int i = 0; i < 9; i++) { vec2 u = f.xy + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0) * 0.006 * vec2(1.0, uAsp); float d = textureLod(tDepth, u, 0.0).r; s += step(f.z - 0.9, uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x))); } return s / 9.0; }
+        void main(){ vUv = uv; vSeen = vec3(seen(uFl[0]), seen(uFl[1]), seen(uFl[2])); gl_Position = vec4(position.xy, 0.0, 1.0); }`,
       fragmentShader: /* glsl */`${DEPTH}
+        varying vec3 vSeen; uniform float uHaze, uDof, uAsp, uT; uniform sampler2D tFocus; uniform vec4 uMist, uFl[3]; uniform vec3 uFlC[3];
+        float mh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float mn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mh(i), mh(i + vec2(1, 0)), f.x), mix(mh(i + vec2(0, 1)), mh(i + 1.0), f.x), f.y); }
+        vec3 flare(vec4 f, vec3 col, float s){
+          if (f.w * s <= 0.001) return vec3(0.0);
+          vec2 d = (vUv - f.xy) * vec2(uAsp, 1.0), c = (vUv - 0.5) * vec2(uAsp, 1.0), l = (f.xy - 0.5) * vec2(uAsp, 1.0); float r = length(d);
+          vec3 o = col * exp(-abs(d.y) * 120.0) * exp(-abs(d.x) * 9.0) * 0.26 * mix(vec3(1.0), vec3(0.55, 0.75, 1.3), 0.6); // sideways streak
+          float a = atan(d.y, d.x); o += col * (0.5 + 0.5 * sin(a * 6.0 + 0.5)) * exp(-r * 26.0) * 0.3; // star around the light
+          o += col * vec3(1.0, 0.75, 0.5) * smoothstep(0.016, 0.0, abs(r - 0.17)) * 0.018; // halo ring
+          for (int i = 0; i < 3; i++) { float k = i == 0 ? -0.45 : i == 1 ? -0.85 : 0.4, z = i == 0 ? 0.035 : i == 1 ? 0.075 : 0.022; o += col * (i == 1 ? vec3(0.4, 0.8, 0.6) : vec3(0.8, 0.6, 1.0)) * smoothstep(z, z * 0.8, length(c - l * k)) * 0.011; } // ghosts across the lens
+          return o * f.w * s;
+        }
         uniform sampler2D tScene, tFx; uniform vec2 uFxPix; uniform float uAo, uShut; uniform mat4 uCam, uPrev, uNow; uniform vec4 uMvP[MOVERS], uMvV[MOVERS];
         void main(){
           float z = raZ(vUv); vec4 fx = vec4(0.0); float w = 0.0;
@@ -157,12 +176,38 @@ export class ScenePass extends Pass {
               c /= n;
             }
           }
+          { // soft focus and haze share one gather: far things lose their edges, and their lights spread
+            float zf = textureLod(tFocus, vec2(0.5), 0.0).r;
+            float coc = z > 1.3 ? clamp(abs(1.0 / z - 1.0 / zf) - 0.012, 0.0, 0.32) * 0.034 * uDof : 0.0;
+            float hz = uHaze * (1.0 - exp(-z * 0.014)) * step(z, 900.0), rad = max(coc, hz * 0.0105);
+            if (rad > 0.0009) {
+              float j = raIgn(gl_FragCoord.xy) * 6.2831; vec3 s = vec3(0.0); float n = 0.0;
+              for (int i = 0; i < SOFT; i++) { float a = float(i) * 2.39996 + j, r = sqrt((float(i) + 0.5) / float(SOFT)) * rad; vec2 o = vUv + vec2(cos(a) / uAsp, sin(a)) * r;
+                float zo = raZ(o), k = zo > z - 0.08 * z ? 1.0 : clamp(abs(1.0 / zo - 1.0 / zf) * 6.0, 0.05, 1.0) * step(1.3, zo); // sharp foreground stays out of a blurred background
+                s += min(textureLod(tScene, o, 0.0).rgb, vec3(9.0)) * k; n += k; }
+              if (n > 0.0) c = mix(c, s / n, max(smoothstep(0.0009, 0.0028, coc), hz * 0.62));
+            }
+          }
+          if (uMist.w > 0.0 && z > 1.3) { // cool air pools low in the street and drifts
+            vec3 ro = uCam[3].xyz, wd = mat3(uCam) * raView(vUv, 1.0); float D = min(z, 160.0), H = 2.6, y0 = max(ro.y, 0.0), k = wd.y / H;
+            vec2 at = ro.xz + wd.xz * min(D, 42.0); float drift = 0.45 + 0.75 * mn(at * 0.055 + uT * vec2(0.05, 0.03)) * (0.6 + 0.8 * mn(at * 0.17 - uT * 0.06));
+            float od = exp(-y0 / H) * (abs(k) < 1e-4 ? D : (1.0 - exp(-clamp(k * D, -20.0, 20.0))) / k) * uMist.w * drift;
+            c = mix(c, uMist.rgb, 1.0 - exp(-max(od, 0.0)));
+          }
           float l = max(c.r, max(c.g, c.b));
           if (!(l < 1e4)) { c = vec3(0.0); l = 0.0; } // one bad pixel must never spread through the glow
           c *= mix(1.0, fx.a, uAo * (1.0 - smoothstep(0.7, 2.2, l))); // glowing things don't get shaded
-          gl_FragColor = vec4(c + fx.rgb, 1.0);
+          c += fx.rgb + flare(uFl[0], uFlC[0], vSeen.x) + flare(uFl[1], uFlC[1], vSeen.y) + flare(uFl[2], uFlC[2], vSeen.z);
+          gl_FragColor = vec4(c, 1.0);
         }`,
     });
+    // where the eye rests: the middle of the view, easing from one distance to the next
+    const one = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    this.fa = one(); this.fb = one();
+    this.focusMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...common, tOld: { value: null }, uK: { value: 1 } }, vertexShader: VERT,
+      fragmentShader: /* glsl */`${DEPTH} uniform sampler2D tOld; uniform float uK;
+        void main(){ float s = 0.0, n = 0.0; for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996, r = sqrt(float(i) / 12.0) * 0.09; float z = raZ(vec2(0.5, 0.47) + vec2(cos(a), sin(a)) * r); if (z > 1.3) { s += 1.0 / z; n += 1.0; } }
+          float now = n > 0.0 ? clamp(n / s, 2.2, 60.0) : 14.0, old = textureLod(tOld, vec2(0.5), 0.0).r; gl_FragColor = vec4(old > 0.5 ? 1.0 / mix(1.0 / old, 1.0 / now, uK) : now); }` });
     this.quad = new FullScreenQuad(this.fxMat);
   }
   setSize(w, h) {
@@ -194,6 +239,10 @@ export class ScenePass extends Pass {
     this.blurMat.uniforms.tFx.value = this.a.texture; pass(this.blurMat, this.b);
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     const o = this.outMat.uniforms, pos = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld);
+    if (this.focus > 0) { [this.fa, this.fb] = [this.fb, this.fa]; const m = this.focusMat.uniforms; m.tOld.value = this.fb.texture; m.uK.value = 1 - Math.exp(-this.dt * 2.8); pass(this.focusMat, this.fa); }
+    o.tFocus.value = this.fa.texture; o.uDof.value = this.focus; o.uHaze.value = this.haze; o.uAsp.value = cam.aspect; o.uT.value = this.time;
+    if (this.mistColor) o.uMist.value.set(this.mistColor.r, this.mistColor.g, this.mistColor.b, this.mist);
+    this.pickFlares(f, o, pos);
     const jump = pos.distanceTo(this.prevPos) > 2.5; // a cut, not a movement
     o.tFx.value = this.b.texture; o.uAo.value = this.ao; o.uCam.value.copy(cam.matrixWorld); o.uNow.value.copy(this.vp); o.uPrev.value.copy(jump ? this.vp : this.prevVP);
     // a fixed shutter time, so the blur looks the same at any frame rate
@@ -201,8 +250,22 @@ export class ScenePass extends Pass {
     pass(this.outMat, this.renderToScreen ? null : writeBuffer);
     this.prevVP.copy(this.vp); this.prevPos.copy(pos);
   }
+  /** The three lights shining most directly into the lens. */
+  pickFlares(f, o, pos) {
+    const best = [], v = new THREE.Vector3();
+    if (this.flare > 0) for (let i = 0; i < VOL_LIGHTS; i++) {
+      const L = f.uVL.value[i], C = f.uVC.value[i]; if (L.w <= 0) continue;
+      v.set(L.x, L.y, L.z); const d = v.distanceTo(pos); if (d < 1.5 || d > 60) continue;
+      v.applyMatrix4(this.vp); if (v.z > 1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02) continue;
+      const edge = Math.min(1, (1.02 - Math.max(Math.abs(v.x), Math.abs(v.y))) * 8), centre = 1 - 0.5 * Math.min(1, Math.hypot(v.x, v.y));
+      const w = Math.min(1.1, L.w * 0.14 * centre * Math.min(1, 16 / d)) * edge; if (w > 0.02) best.push({ w, x: v.x * 0.5 + 0.5, y: v.y * 0.5 + 0.5, z: d * 0.97, C });
+    }
+    best.sort((a, b) => b.w - a.w);
+    for (let i = 0; i < 3; i++) { const b = best[i]; if (!b) { o.uFl.value[i].w = 0; continue; } o.uFl.value[i].set(b.x, b.y, b.z * 0.9, b.w * this.flare); o.uFlC.value[i].set(b.C.x, b.C.y, b.C.z); }
+  }
   dispose() {
     if (!this.fx) return;
+    this.fa.dispose(); this.fb.dispose(); this.focusMat.dispose();
     this.rt.depthTexture.dispose(); this.rt.dispose(); this.a.dispose(); this.b.dispose(); this.fxMat.dispose(); this.blurMat.dispose(); this.outMat.dispose(); this.quad.dispose();
   }
 }
