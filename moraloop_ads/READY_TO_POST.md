@@ -164,6 +164,30 @@ This file is rebuilt automatically by the content agents after every run, so the
 | 157 | 2026-12-29 | 12:30 PM | loop short | The Ex | `moraloop_ads/loops/l061_the_ex.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/loops/l061_the_ex.mp4) |
 | 158 | 2026-12-30 | 12:30 PM | loop short | The Old Secret | `moraloop_ads/loops/l062_the_old_secret.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/loops/l062_the_old_secret.mp4) |
 | 159 | 2026-12-31 | 4:00 PM | long | The Ex: Chain of Events | `moraloop_ads/long/the_ex_chain_of_events.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/long/the_ex_chain_of_events.mp4) |
+| 160 | 2027-01-01 | 12:00 PM | short | The Found Wallet | `moraloop_ads/40_the_found_wallet_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/40_the_found_wallet_tiktoksafe.mp4) |
+| 161 | 2027-01-02 | 12:00 PM | short | The Neighborhood Game | `moraloop_ads/11_the_neighborhood_game_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/11_the_neighborhood_game_tiktoksafe.mp4) |
+| 162 | 2027-01-03 | 12:00 PM | short | The Secret | `moraloop_ads/27_the_secret_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/27_the_secret_tiktoksafe.mp4) |
+| 163 | 2027-01-04 | 12:00 PM | short | The Team Project | `moraloop_ads/13_the_team_project_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/13_the_team_project_tiktoksafe.mp4) |
+| 164 | 2027-01-05 | 12:00 PM | short | The Rumor | `moraloop_ads/31_the_rumor_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/31_the_rumor_tiktoksafe.mp4) |
+| 165 | 2027-01-06 | 12:00 PM | short | The Private Message | `moraloop_ads/14_the_private_message_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/14_the_private_message_tiktoksafe.mp4) |
+| 166 | 2027-01-07 | 12:00 PM | short | Every Unfiltered Thought | `moraloop_ads/41_every_unfiltered_thought_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/41_every_unfiltered_thought_tiktoksafe.mp4) |
+| 167 | 2027-01-08 | 12:00 PM | short | The Community Meal | `moraloop_ads/16_the_community_meal_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/16_the_community_meal_tiktoksafe.mp4) |
+| 168 | 2027-01-09 | 12:00 PM | short | The Cheating Friend | `moraloop_ads/38_the_cheating_friend_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/38_the_cheating_friend_tiktoksafe.mp4) |
+| 169 | 2027-01-10 | 12:00 PM | short | The Lost Sketchbook | `moraloop_ads/19_the_lost_sketchbook_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/19_the_lost_sketchbook_tiktoksafe.mp4) |
+| 170 | 2027-01-11 | 12:00 PM | short | One Friend or Five Strangers | `moraloop_ads/48_one_friend_or_five_strangers_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/48_one_friend_or_five_strangers_tiktoksafe.mp4) |
+| 171 | 2027-01-12 | 12:00 PM | short | The Night Reading Room | `moraloop_ads/17_the_night_reading_room_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/17_the_night_reading_room_tiktoksafe.mp4) |
+| 172 | 2027-01-13 | 12:00 PM | short | The Dropped Money | `moraloop_ads/33_the_dropped_money_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/33_the_dropped_money_tiktoksafe.mp4) |
+| 173 | 2027-01-14 | 12:00 PM | short | The Group Chat Photo | `moraloop_ads/20_the_group_chat_photo_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/20_the_group_chat_photo_tiktoksafe.mp4) |
+| 174 | 2027-01-15 | 12:00 PM | short | Honesty or Confidence | `moraloop_ads/44_honesty_or_confidence_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/44_honesty_or_confidence_tiktoksafe.mp4) |
+| 175 | 2027-01-16 | 12:00 PM | short | The One Left Out | `moraloop_ads/30_the_one_left_out_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/30_the_one_left_out_tiktoksafe.mp4) |
+| 176 | 2027-01-17 | 12:00 PM | short | Who Do You Help? | `moraloop_ads/34_who_do_you_help_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/34_who_do_you_help_tiktoksafe.mp4) |
+| 177 | 2027-01-18 | 12:00 PM | short | The Old Online Post | `moraloop_ads/36_the_old_online_post_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/36_the_old_online_post_tiktoksafe.mp4) |
+| 178 | 2027-01-19 | 12:00 PM | short | The Unasked Advice | `moraloop_ads/29_the_unasked_advice_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/29_the_unasked_advice_tiktoksafe.mp4) |
+| 179 | 2027-01-20 | 12:00 PM | short | The Group Chat | `moraloop_ads/39_the_group_chat_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/39_the_group_chat_tiktoksafe.mp4) |
+| 180 | 2027-01-21 | 12:00 PM | short | One Place Left | `moraloop_ads/50_one_place_left_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/50_one_place_left_tiktoksafe.mp4) |
+| 181 | 2027-01-22 | 12:00 PM | short | Reputation or Feelings | `moraloop_ads/32_reputation_or_feelings_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/32_reputation_or_feelings_tiktoksafe.mp4) |
+| 182 | 2027-01-23 | 12:00 PM | short | The Group Project | `moraloop_ads/47_the_group_project_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/47_the_group_project_tiktoksafe.mp4) |
+| 183 | 2027-01-24 | 12:00 PM | short | The Broken Lever | `moraloop_ads/52_the_broken_lever_tiktoksafe.mp4` | [download](https://github.com/whozeek/shark-game/raw/claude/moral-loop-claymation/moraloop_ads/52_the_broken_lever_tiktoksafe.mp4) |
 
 ## Captions
 
@@ -1596,5 +1620,221 @@ Video: `moraloop_ads/long/the_ex_chain_of_events.mp4`
 Your partner's ex died. Then comes the funeral, a box of old letters, and the ex's birthday landing on your anniversary. Four choices, one relationship. What would you do at each step? 👇
 More questions like this on Moraloop. Coming soon.
 #moraloop #whatwouldyoudo #moraldilemma #claymation #relationships #couples #storytime
+```
+
+### 160. 2027-01-01 12:00 PM: The Found Wallet (short)
+Video: `moraloop_ads/40_the_found_wallet_tiktoksafe.mp4`
+
+```
+You find a wallet with $500 cash and an ID. Nobody saw you pick it up. Return it or keep it? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #honesty #money #foundwallet
+```
+
+### 161. 2027-01-02 12:00 PM: The Neighborhood Game (short)
+Video: `moraloop_ads/11_the_neighborhood_game_tiktoksafe.mp4`
+
+```
+One friend can only play in the morning. Most of the group wants the afternoon. Morning or afternoon? Comment A or B 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #friendship #sports #kids
+```
+
+### 162. 2027-01-03 12:00 PM: The Secret (short)
+Video: `moraloop_ads/27_the_secret_tiktoksafe.mp4`
+
+```
+You see your best friend’s partner kiss someone else. Your friend has no idea. Tell them, or stay out of it? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #friendship #relationships #secrets
+```
+
+### 163. 2027-01-04 12:00 PM: The Team Project (short)
+Video: `moraloop_ads/13_the_team_project_tiktoksafe.mp4`
+
+```
+One entry for the fair: your friend’s bold idea or a teammate’s safer one. Which do you choose? Comment A or B 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #school #teamwork #friendship
+```
+
+### 164. 2027-01-05 12:00 PM: The Rumor (short)
+Video: `moraloop_ads/31_the_rumor_tiktoksafe.mp4`
+
+```
+Someone spread a rumor about you, and now you know who. Expose them, or let karma handle it? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #drama #friendship #rumors
+```
+
+### 165. 2027-01-06 12:00 PM: The Private Message (short)
+Video: `moraloop_ads/14_the_private_message_tiktoksafe.mp4`
+
+```
+Your friend left their phone, and a message pops up: another friend feels left out. Tell them, or wait? Comment A or B 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #friendship #privacy #groupchat
+```
+
+### 166. 2027-01-07 12:00 PM: Every Unfiltered Thought (short)
+Video: `moraloop_ads/41_every_unfiltered_thought_tiktoksafe.mp4`
+
+```
+Your partner has to tell you every thought they have about you. No filter. Would that save the relationship or end it? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #relationships #couples #honesty
+```
+
+### 167. 2027-01-08 12:00 PM: The Community Meal (short)
+Video: `moraloop_ads/16_the_community_meal_tiktoksafe.mp4`
+
+```
+Enough food for one meal. A shelter needs it tonight, but volunteers want to save it for tomorrow. Which do you pick? Comment A or B 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #community #volunteer #kindness
+```
+
+### 168. 2027-01-09 12:00 PM: The Cheating Friend (short)
+Video: `moraloop_ads/38_the_cheating_friend_tiktoksafe.mp4`
+
+```
+Your best friend cheats on a test. Report them, or stay silent? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #school #friendship #honesty
+```
+
+### 169. 2027-01-10 12:00 PM: The Lost Sketchbook (short)
+Video: `moraloop_ads/19_the_lost_sketchbook_tiktoksafe.mp4`
+
+```
+A sketchbook with no name is left at the library. Look inside to find the owner, or hand it in unopened? Comment A or B 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #art #privacy #honesty
+```
+
+### 170. 2027-01-11 12:00 PM: One Friend or Five Strangers (short)
+Video: `moraloop_ads/48_one_friend_or_five_strangers_tiktoksafe.mp4`
+
+```
+A building is on fire and you can only save one: your best friend, or five strangers. Which do you choose? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #friendship #thoughtexperiment #ethics
+```
+
+### 171. 2027-01-12 12:00 PM: The Night Reading Room (short)
+Video: `moraloop_ads/17_the_night_reading_room_tiktoksafe.mp4`
+
+```
+The library can add one evening. Students need one night, care workers another. Which do you choose? Comment A or B 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #community #library #choices
+```
+
+### 172. 2027-01-13 12:00 PM: The Dropped Money (short)
+Video: `moraloop_ads/33_the_dropped_money_tiktoksafe.mp4`
+
+```
+You see someone drop money and walk away. Run after them, or keep it? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #honesty #money #strangers
+```
+
+### 173. 2027-01-14 12:00 PM: The Group Chat Photo (short)
+Video: `moraloop_ads/20_the_group_chat_photo_tiktoksafe.mp4`
+
+```
+An embarrassing photo of your friend goes up in the group chat. Everyone laughs. Speak up, or stay quiet? Comment A or B 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #groupchat #friendship #drama
+```
+
+### 174. 2027-01-15 12:00 PM: Honesty or Confidence (short)
+Video: `moraloop_ads/44_honesty_or_confidence_tiktoksafe.mp4`
+
+```
+Your friend asks: am I really good at this? The truth might crush them. Honesty or confidence? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #friendship #honesty #feedback
+```
+
+### 175. 2027-01-16 12:00 PM: The One Left Out (short)
+Video: `moraloop_ads/30_the_one_left_out_tiktoksafe.mp4`
+
+```
+Someone is being left out, and including them might make it awkward. Include them anyway, or keep the vibe? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #friendship #kindness #school
+```
+
+### 176. 2027-01-17 12:00 PM: Who Do You Help? (short)
+Video: `moraloop_ads/34_who_do_you_help_tiktoksafe.mp4`
+
+```
+You can help one person today: someone who always helped you, or someone who never had anyone. Who do you help? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #kindness #loyalty #choices
+```
+
+### 177. 2027-01-18 12:00 PM: The Old Online Post (short)
+Video: `moraloop_ads/36_the_old_online_post_tiktoksafe.mp4`
+
+```
+Someone posted something rude years ago. Now they say they’ve changed. Forgive them, or hold them accountable? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #internet #forgiveness #socialmedia
+```
+
+### 178. 2027-01-19 12:00 PM: The Unasked Advice (short)
+Video: `moraloop_ads/29_the_unasked_advice_tiktoksafe.mp4`
+
+```
+Your friend is about to make a huge mistake, but they didn’t ask for advice. Warn them, or stay out of it? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #friendship #advice #boundaries
+```
+
+### 179. 2027-01-20 12:00 PM: The Group Chat (short)
+Video: `moraloop_ads/39_the_group_chat_tiktoksafe.mp4`
+
+```
+Someone in a group chat is talking about your friend. Screenshot it and send it, or stay out of the drama? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #groupchat #friendship #drama
+```
+
+### 180. 2027-01-21 12:00 PM: One Place Left (short)
+Video: `moraloop_ads/50_one_place_left_tiktoksafe.mp4`
+
+```
+A boat is sinking and there’s room for one more: a pregnant woman or a little kid. Who do you pull in? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #thoughtexperiment #ethics #choices
+```
+
+### 181. 2027-01-22 12:00 PM: Reputation or Feelings (short)
+Video: `moraloop_ads/32_reputation_or_feelings_tiktoksafe.mp4`
+
+```
+You can save your reputation, or save someone else’s feelings. Which matters more? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #choices #kindness #reputation
+```
+
+### 182. 2027-01-23 12:00 PM: The Group Project (short)
+Video: `moraloop_ads/47_the_group_project_tiktoksafe.mp4`
+
+```
+The group project went wrong and everyone might fail. You know who didn’t do their part. Say it, or stay quiet? What would you do? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #school #teamwork #groupproject
+```
+
+### 183. 2027-01-24 12:00 PM: The Broken Lever (short)
+Video: `moraloop_ads/52_the_broken_lever_tiktoksafe.mp4`
+
+```
+A train is headed for five people and the lever is broken. You could stop it by pushing one stranger. Do you? 👇
+More questions like this on Moraloop. Coming soon.
+#moraloop #whatwouldyoudo #moraldilemma #claymation #trolleyproblem #thoughtexperiment #ethics
 ```
 
