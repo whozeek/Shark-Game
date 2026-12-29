@@ -1142,4 +1142,41 @@ ADS = [
                ["😴", "👣", "🤔"], "worried", others="sad", set="home_night"),
              M("Did you read the whole thread?"),
          ], close="Do you change your routine, or ask them to adjust?"),
+    # Trend: New Year's Eve plans and pricey party tickets, debated across TikTok and Reddit (Dec 29 2026)
+    dict(id="l063_the_nye_ticket", title="The NYE Ticket", made_on="2026-12-29",
+         hook="what did the group chat say?",
+         thread=dict(contact="NYE Crew", stamp="Tue 6:05 PM", msgs=[
+             "tickets go up at midnight",
+             "$150 each 😬",
+             "it’s one night a year",
+             "we could do cheaper too",
+             "just say the word",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("Your friends want to go to a big New Year’s Eve party together.", ["friend", "you", "friend2"], "laugh",
+               ["🎉", "🎆", "🥂"], "happy", others="happy", set="party"),
+             S("The tickets are a hundred and fifty dollars each. They’re waiting on you.", ["friend", "you"], "say",
+               ["🎟️", "💵", "⏳"], "worried", others="happy", set="home_night"),
+             M("Did you read the whole thread?"),
+         ], close="Do you buy the ticket, or suggest something cheaper?"),
+
+    # Trend: New Year's resolution "gym buddy" posts and accountability-partner talk (Dec 29 2026)
+    dict(id="l064_the_gym_buddy", title="The Gym Buddy", made_on="2026-12-29",
+         hook="what did your friend text?",
+         thread=dict(contact="Friend", stamp="Tue 9:12 PM", msgs=[
+             "new year new us 💪",
+             "6 AM, every weekday",
+             "I already got 2 passes",
+             "passes are refundable",
+             "need a buddy 🙏",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("Your friend’s New Year’s resolution is to get fit, and they want you to join.", ["friend", "you"], "say",
+               ["💪", "🏋️", "🎆"], "worried", others="happy", set="home"),
+             S("It means six in the morning, every weekday, all year.", ["you"], "think",
+               ["⏰", "🌅", "😴"], "worried", set="home_night"),
+             M("Did you read the whole thread?"),
+         ], close="Do you join them, or say it’s not for you?"),
 ]
