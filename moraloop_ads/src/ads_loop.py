@@ -1179,4 +1179,41 @@ ADS = [
                ["⏰", "🌅", "😴"], "worried", set="home_night"),
              M("Did you read the whole thread?"),
          ], close="Do you join them, or say it’s not for you?"),
+    # Trend: viral advice post about an aunt upset that young kids didn't thank her for Christmas gifts (Dec 2026)
+    dict(id="l065_the_thank_you", title="The Thank-You", made_on="2026-12-30",
+         hook="what did your aunt text?",
+         thread=dict(contact="Aunt", stamp="Tue 4:40 PM", msgs=[
+             "did the gifts arrive? 🎁",
+             "haven’t heard a peep",
+             "a call would be nice",
+             "they’re little, I know",
+             "just wondering 🙂",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("Your aunt sent your little kids gifts for the holidays.", ["elder", "kid"], "say",
+               ["🎁", "🧸", "🎄"], "happy", others="happy", set="home"),
+             S("The kids are three and five. Nobody has said thank you yet.", ["you", "kid"], "think",
+               ["📞", "✉️", "🤔"], "worried", others="happy", set="home"),
+             M("Did you read the whole thread?"),
+         ], close="Do you have the kids call, or thank her yourself?"),
+
+    # Trend: post-holiday threads about hosts and guests arguing over who takes the leftovers (Dec 2026)
+    dict(id="l066_the_leftovers", title="The Leftovers", made_on="2026-12-30",
+         hook="what did your sister text?",
+         thread=dict(contact="Sister", stamp="Tue 9:03 AM", msgs=[
+             "dinner was amazing 😍",
+             "any leftovers left?",
+             "the kids loved the ham",
+             "can I grab some today?",
+             "only if extra!",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("You hosted the holiday dinner and cooked for two days.", ["you"], "laugh",
+               ["🍗", "🥧", "🍽️"], "happy", set="dinner"),
+             S("You planned to eat the leftovers all week. Now your sister wants some.", ["sibling", "you"], "say",
+               ["🥡", "🍗", "🤔"], "worried", others="happy", set="home"),
+             M("Did you read the whole thread?"),
+         ], close="Do you share the leftovers, or keep them?"),
 ]
