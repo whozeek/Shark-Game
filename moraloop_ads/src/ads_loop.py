@@ -1216,4 +1216,41 @@ ADS = [
                ["🥡", "🍗", "🤔"], "worried", others="happy", set="home"),
              M("Did you read the whole thread?"),
          ], close="Do you share the leftovers, or keep them?"),
+    # Trend: Daily Dot story about a boss texting a worker one minute after they clocked out (Dec 2026)
+    dict(id="l067_the_after_hours_text", title="The After-Hours Text", made_on="2026-12-31",
+         hook="what did your boss text?",
+         thread=dict(contact="Boss", stamp="Wed 5:01 PM", msgs=[
+             "hey, quick question",
+             "client moved the call up",
+             "need the slides by 9 AM",
+             "no rush tonight tho",
+             "whenever works",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("You just left work for the day. You’re finally off the clock.", ["you"], "laugh",
+               ["🏠", "🛋️", "⏰"], "happy", set="home"),
+             S("One minute later, your boss texts you about tomorrow’s meeting.", ["boss", "you"], "say",
+               ["📱", "💼", "🌙"], "worried", others="neutral", set="home_night"),
+             M("Did you read the whole thread?"),
+         ], close="Do you answer tonight, or wait until morning?"),
+
+    # Trend: New Year's resolution diets and "snack-free house" debates between partners (Dec 31 2026)
+    dict(id="l068_the_snack_shelf", title="The Snack Shelf", made_on="2026-12-31",
+         hook="what did your partner text?",
+         thread=dict(contact="Partner", stamp="Sat 3:22 PM", msgs=[
+             "day 3 of the new plan 💪",
+             "the chips keep calling me",
+             "could we skip snacks?",
+             "just for january",
+             "or hide them? 😅",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("Your partner’s New Year’s resolution is to eat healthier.", ["partner", "you"], "laugh",
+               ["🥗", "🎆", "💪"], "happy", others="happy", set="home"),
+             S("They ask you to stop keeping your snacks in the house.", ["partner", "you"], "say",
+               ["🍿", "🍫", "🤔"], "worried", others="neutral", set="home"),
+             M("Did you read the whole thread?"),
+         ], close="Do you stop buying snacks, or keep your own?"),
 ]
