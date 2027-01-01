@@ -1253,4 +1253,41 @@ ADS = [
                ["🍿", "🍫", "🤔"], "worried", others="neutral", set="home"),
              M("Did you read the whole thread?"),
          ], close="Do you stop buying snacks, or keep your own?"),
+    # Trend: early-January "when do the holiday lights come down?" neighbor and HOA debates (Jan 1 2027)
+    dict(id="l069_the_holiday_lights", title="The Holiday Lights", made_on="2027-01-01",
+         hook="what did your neighbor text?",
+         thread=dict(contact="Neighbor", stamp="Fri 7:48 PM", msgs=[
+             "love the lights! 🎄",
+             "HOA says down by the 15th",
+             "they shine in our window",
+             "not a big deal tho",
+             "just a heads up",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("Your kids love the holiday lights on your house. They beg you to keep them up.", ["you", "kid"], "laugh",
+               ["🎄", "✨", "🏠"], "happy", others="happy", set="street"),
+             S("It’s January now. Your neighbor texts you about the lights.", ["stranger", "you"], "say",
+               ["📱", "💡", "🤔"], "worried", others="neutral", set="street"),
+             M("Did you read the whole thread?"),
+         ], close="Do you take them down now, or wait until the 15th?"),
+
+    # Trend: post-holiday posts about gift cards that turned out to have no balance (Jan 2027)
+    dict(id="l070_the_empty_gift_card", title="The Empty Gift Card", made_on="2027-01-01",
+         hook="what did your coworker text?",
+         thread=dict(contact="Coworker", stamp="Fri 12:15 PM", msgs=[
+             "did you like the card? 🎁",
+             "lost the receipt tho",
+             "hope you find something!",
+             "tell me what you get",
+             "so curious 👀",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("Your coworker gave you a gift card for the holidays.", ["coworker", "you"], "laugh",
+               ["🎁", "💳", "🎄"], "happy", others="happy", set="office"),
+             S("At the register, the card has zero dollars on it.", ["you"], "see",
+               ["💳", "0️⃣", "😬"], "shock", set="store"),
+             M("Did you read the whole thread?"),
+         ], close="Do you tell them it’s empty, or let it go?"),
 ]
