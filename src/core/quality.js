@@ -25,6 +25,6 @@ export function resolveQuality(setting) {
   const q = { ...(QUALITY[id] || QUALITY.balanced), auto: setting === 'auto' };
   // phones: refresh puddle reflections every other frame and thin the rain a little —
   // hard to see on a small screen, noticeably cooler and smoother
-  if (isTouchDevice() && q.id !== 'hd') { q.reflEvery = 2; q.rainMul = Math.min(q.rainMul, 0.5); q.phone = true; if (q.fx) { q.fxRes = 0.33; q.aoTaps = 6; q.volSteps = 6; q.blurTaps = 5; q.shadowEvery = 3; q.drizzle = 200; q.puffs = 70; q.softTaps = 6; q.drips = 100; } }
+  if (isTouchDevice() && q.id !== 'hd') { q.reflEvery = 2; q.rainMul = Math.min(q.rainMul, 0.5); q.phone = true; q.peds = Math.round(q.peds * 0.75); if (q.fx) { q.fxRes = 0.33; q.aoTaps = 6; q.volSteps = 6; q.blurTaps = 5; q.shadowEvery = 3; q.drizzle = 200; q.puffs = 70; q.softTaps = 6; q.drips = 100; } }
   return q;
 }

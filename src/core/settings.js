@@ -9,8 +9,8 @@ export const TIME_PRESETS = [
 ];
 
 export const STYLES = {
-  realistic: { label: 'Realistic rain', sat: 0.92, contrast: 1.05, tint: [1, 1, 1], lift: [0, 0, 0], grain: 0.03, vignette: 0.25, bloom: 0.8, posterize: 0, mono: 0, warm: 0, soft: 0, chroma: 0 },
-  cozy: { label: 'Cozy lo-fi', sat: 1.05, contrast: 0.98, tint: [1.04, 0.98, 0.94], lift: [0.03, 0.02, 0.05], grain: 0.07, vignette: 0.35, bloom: 1.0, posterize: 0, mono: 0, warm: 0.15, soft: 0.15, chroma: 0.15 },
+  realistic: { label: 'Realistic rain', sat: 0.92, contrast: 1.05, tint: [1, 1, 1], lift: [0, 0, 0], grain: 0.02, vignette: 0.25, bloom: 0.8, posterize: 0, mono: 0, warm: 0, soft: 0, chroma: 0 },
+  cozy: { label: 'Cozy lo-fi', sat: 1.1, contrast: 1.0, tint: [1.05, 1.0, 0.95], lift: [0.026, 0.021, 0.038], grain: 0.03, vignette: 0.28, bloom: 1.0, posterize: 0, mono: 0, warm: 0.15, soft: 0.15, chroma: 0.15 },
   dreamy: { label: 'Dreamy', sat: 0.95, contrast: 0.9, tint: [1.02, 0.97, 1.06], lift: [0.06, 0.04, 0.08], grain: 0.04, vignette: 0.3, bloom: 1.4, posterize: 0, mono: 0, warm: 0, soft: 0.5, chroma: 0.25 },
   neon: { label: 'Neon', sat: 1.35, contrast: 1.12, tint: [1.02, 0.95, 1.1], lift: [0.02, 0, 0.05], grain: 0.04, vignette: 0.4, bloom: 1.35, posterize: 0, mono: 0, warm: -0.05, soft: 0.05, chroma: 0.3 },
   film: { label: 'Film', sat: 0.85, contrast: 1.1, tint: [1.03, 1.0, 0.92], lift: [0.04, 0.035, 0.02], grain: 0.14, vignette: 0.45, bloom: 0.8, posterize: 0, mono: 0, warm: 0.1, soft: 0.1, chroma: 0.2 },
@@ -54,7 +54,7 @@ export const DEFAULTS = {
   rainSpeed: 1,
   dropSize: 1,
   rainColor: '#cdd8ee',
-  fog: 0.45,
+  fog: 0.36,
   mist: 0.5,
   wind: 0.25,
   windDir: 35,
@@ -126,7 +126,7 @@ export const DEFAULTS = {
   gradeHighs: 0,
   gradeSplit: 0.5,
   // City life
-  pedestrians: 0.5,
+  pedestrians: 0.7,
   pedSpeed: 1,
   umbrellaPct: 0.8,
   groups: 0.3,
@@ -186,6 +186,8 @@ export const PRESETS = [
   { id: 'dreamy', name: 'Dreamy NYC', desc: 'Pastel glow and gentle colour', values: { city: 'nyc', style: 'pastel', rainbow: 0.45, palette: 'purplepink', bloom: 1.2, timeOfDay: 19.4, fog: 0.55, rainIntensity: 0.45, storm: 0 } },
 ];
 
+/** Starting values that have changed since people first saved their settings. */
+const OLD_DEFAULTS = { fog: 0.45, pedestrians: 0.5 };
 const SAVE_EXCLUDE = new Set([]);
 
 export class Settings extends Emitter {
@@ -199,6 +201,8 @@ export class Settings extends Emitter {
       if (raw) {
         const saved = JSON.parse(raw);
         for (const k of Object.keys(saved)) if (k in DEFAULTS && typeof saved[k] === typeof DEFAULTS[k]) this.values[k] = saved[k];
+        // visitors who never touched these get the newer starting values; anything they chose themselves stays
+        if (!(saved.defaults >= 2)) for (const [k, old] of Object.entries(OLD_DEFAULTS)) if (this.values[k] === old) this.values[k] = DEFAULTS[k];
       }
     } catch (e) { this.loadError = e; }
     this._saveTimer = 0;
@@ -256,7 +260,7 @@ export class Settings extends Emitter {
   }
   save() {
     try {
-      const out = {};
+      const out = { defaults: 2 };
       for (const k of Object.keys(this.values)) if (!SAVE_EXCLUDE.has(k)) out[k] = this.values[k];
       localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
     } catch { /* storage may be unavailable (private mode) — settings still work for this visit */ }

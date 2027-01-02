@@ -2,6 +2,7 @@
 // world-space rainbow colour to standard Three.js materials. Every material that should react
 // to the atmosphere is patched here, so the look stays consistent across all cities.
 import * as THREE from 'three';
+import { shopPars, SHOP_KIND } from './shopRoom.js';
 
 export const U = {
   uTime: { value: 0 },
@@ -259,7 +260,7 @@ function addUniforms(shader, extra = {}) {
  * Wet ground: darkens with moisture, gathers puddles, ripples with rain and samples the shared
  * planar reflection with blur/streak controls.
  */
-export function patchGround(mat, { puddleScale = 1, taps = 5, pools = 40 } = {}) {
+export function patchGround(mat, { puddleScale = 1, taps = 5, pools = 40, slab = false } = {}) {
   const surf = mat.map?.userData.surface || null;
   const extra = { uPuddleScale: { value: puddleScale } };
   if (surf) extra.uSurf = { value: surf };
@@ -280,6 +281,12 @@ export function patchGround(mat, { puddleScale = 1, taps = 5, pools = 40 } = {})
         float raWet = mix(smoothstep(raDry - 0.16, raDry + 0.12, uWetness * 1.02) * min(1.0, uWetness * 1.5), uWetness, clamp(uRainAmt * 2.2, 0.0, 1.0)) * mix(1.0, 0.72 + 0.4 * raDry, 0.8);
         vec4 raSf = ${surf ? 'texture2D(uSurf, vMapUv)' : 'vec4(0.5, 0.5, 0.9, 1.0)'};
         float raAo = mix(1.0, raSf.a, min(uDetail, 1.0) * (1.0 - raPud * 0.7));
+        ${slab ? `{ // every slab was laid on a different day; a few have cracked, all of them are stained
+          float tone = raHash12(floor(vMapUv * 2.0) + 3.0), px = length(fwidth(vRaWPos.xz));
+          diffuseColor.rgb *= 0.8 + 0.34 * tone; diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.45, 0.75, raFbm(vRaWPos.xz * 0.7 + 20.0));
+          float ck = abs(raNoise(vRaWPos.xz * 1.7 + tone * 30.0) - 0.5) + abs(raNoise(vRaWPos.xz * 9.0) - 0.5) * 0.06;
+          diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.016, 0.004, ck) * step(0.8, tone) * smoothstep(0.05, 0.01, px);
+        }` : ''}
         // water gathers in the low joints first, so they darken before the stones do
         diffuseColor.rgb *= mix(1.0, 0.55, raWet * 0.8) * mix(1.0, 0.45, raPud) * mix(1.0, raAo, 0.5);
         {
@@ -350,7 +357,7 @@ export function patchGround(mat, { puddleScale = 1, taps = 5, pools = 40 } = {})
             raWs += w;
           }
           raR /= raWs;
-          float raAmt = mix(uReflStreet * (0.1 + 0.6 * raFres) * (1.35 - 0.6 * raSf.b) * raAo, uReflPuddle * (0.45 + 0.55 * raFres), raPud) * raWet;
+          float raAmt = mix(uReflStreet * (0.15 + 0.85 * raFres) * (1.35 - 0.6 * raSf.b) * raAo, uReflPuddle * (0.45 + 0.55 * raFres), raPud) * raWet;
           vec3 raTint = mix(vec3(1.0), raRainbowCol(vRaWPos) * 1.6, uRainbow * 0.55);
           raR = mix(vec3(dot(raR, vec3(0.333))), raR, uReflColor) * max(uReflColor, 0.6);
           gl_FragColor.rgb += raR * raAmt * raTint;
@@ -369,7 +376,7 @@ export function patchGround(mat, { puddleScale = 1, taps = 5, pools = 40 } = {})
       `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#define RA_TAPS ${taps}\n#define RA_POOLS ${pools}\n#include <common>`);
   };
-  mat.customProgramCacheKey = () => `ra-ground-${taps}-${pools}-${!!surf}`;
+  mat.customProgramCacheKey = () => `ra-ground-${taps}-${pools}-${!!surf}-${slab}`;
   return mat;
 }
 
@@ -378,7 +385,7 @@ const WALL_PARS = /* glsl */`
 uniform float uRooms, uRunoff, uMirror;
 vec3 raWallT(vec3 n){ vec3 t = cross(vec3(0.0, 1.0, 0.0), n); return dot(t, t) > 0.01 ? normalize(t) : vec3(1.0, 0.0, 0.0); }
 // each wall plane gets its own number, so neighbours sharing a texture still differ
-float raWallId(vec3 n, vec3 wp){ return raHash12(vec2(floor(dot(n, wp) + 0.27) + 31.0, floor(n.x * 3.0 + n.z * 7.0 + 0.5) + 17.0)); }
+float raWallId(vec3 n, vec3 wp){ return raHash12(vec2(floor(dot(n, wp) + 0.2437) + 31.0, floor(n.x * 3.0 + n.z * 7.0 + 0.5) + 17.0)); }
 // thin streams: x = how wet, y = sideways slope, z = a bright bead sliding down
 vec3 raRun(vec2 p, float t){
   vec3 o = vec3(0.0);
@@ -456,11 +463,13 @@ vec3 raRoom(vec2 uv, vec3 rd, float wall, float t, float fine, out float lit){
  */
 export function patchFacade(mat, { parallax = 0.045, shop = false, surface = null, room = null, atlas = null } = {}) {
   const near = objPools > 0; if (!near) room = null; // battery saver keeps the painted windows
+  const walk = shop && near && atlas?.shops; // shops you can look right into
+  const shopU = walk ? { uShop: { value: atlas.shops.map((s) => { const k = SHOP_KIND[s.type] ?? 7, c = new THREE.Color().setHSL((s.hue ?? 35) / 360, 0.8, 0.62).lerp(new THREE.Color(k === 3 || k === 5 ? 0xfff6e6 : 0xffd6a0), k === 3 || k === 5 ? 0.85 : 0.72); return new THREE.Vector4(k, c.r * 1.25, c.g * 1.25, c.b * 1.25); }) } } : {};
   mat.onBeforeCompile = (shader) => {
-    addUniforms(shader, { ...(surface ? { uSurf: { value: surface } } : {}), ...(room ? { uRoom: { value: new THREE.Vector4(room.bays, room.floors, room.bayW, room.floorH) }, uRoomLit: { value: new THREE.Vector3(room.lit, room.cool, room.open ? 1 : 0) } } : {}) });
+    addUniforms(shader, { ...shopU, ...(surface ? { uSurf: { value: surface } } : {}), ...(room ? { uRoom: { value: new THREE.Vector4(room.bays, room.floors, room.bayW, room.floorH) }, uRoomLit: { value: new THREE.Vector3(room.lit, room.cool, room.open ? 1 : 0) } } : {}) });
     injectVertex(shader);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + VERT_PARS + GLSL_COMMON + 'uniform float uReflWindow, uWetness, uHour, uWinFrac, uRainAmt;\n' + objPars() + (surface ? SURF_PARS : '') + (near ? WALL_PARS : '') + (room ? ROOM_PARS : ''))
+      .replace('#include <common>', '#include <common>\n' + VERT_PARS + GLSL_COMMON + 'uniform float uReflWindow, uWetness, uHour, uWinFrac, uRainAmt;\n' + objPars() + (surface ? SURF_PARS : '') + (near ? WALL_PARS : '') + (room ? ROOM_PARS : '') + (walk ? shopPars(atlas.shops.length) : ''))
       .replace('#include <map_fragment>', /* glsl */`
         float raGlass = 0.0;
         vec4 raSf = ${surface ? 'texture2D(uSurf, vMapUv)' : 'vec4(0.5, 0.5, 0.9, 1.0)'};
@@ -485,15 +494,17 @@ export function patchFacade(mat, { parallax = 0.045, shop = false, surface = nul
           float wf = uRunoff * smoothstep(0.05, 0.015, length(fwidth(raWq)));
           if (wf > 0.01) { raFlow = raRun(raWq, uTime) * wf; diffuseColor.rgb *= 1.0 - 0.4 * raFlow.x * (1.0 - raGlass); }
         }` : ''}
-        float raOpen = 1.0;
+        float raOpen = 1.0, raShut = 0.0;
         ${shop ? `
         {
           float oH = vColor.r * 30.0, cH = vColor.g * 30.0;
           raOpen = ((uHour >= oH && uHour < cH) || (uHour + 24.0 < cH)) ? 1.0 : 0.0;
           // closed shops pull down a ribbed metal shutter over the glass
           float rib = 0.82 + 0.18 * step(0.5, fract(vMapUv.y * 70.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.37, 0.39) * rib, raGlass * (1.0 - raOpen));
-          raGlass *= raOpen;
+          // (some leave the window on show under a night light instead)
+          raShut = (1.0 - raOpen) * ${walk ? 'step(raHash12(vec2(raWall * 91.0, floor(vMapUv.x * 4.0))), 0.45)' : '1.0'};
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.37, 0.39) * rib, raGlass * raShut);
+          raGlass *= 1.0 - raShut;
         }` : ''}
       `)
       .replace('#include <color_fragment>', shop ? '' : '#include <color_fragment>')
@@ -539,6 +550,14 @@ export function patchFacade(mat, { parallax = 0.045, shop = false, surface = nul
           }` : ''}
           vec4 emissiveColor = texture2D(emissiveMap, vEmissiveMapUv + raOff);
           ${shop && atlas && near ? 'emissiveColor.rgb *= raShopDim;' : ''}
+          ${walk ? `
+          if (uRooms > 0.01 && raGlass > 0.01) {
+            vec2 at = vec2(${atlas.cols.toFixed(1)}, ${atlas.rows.toFixed(1)}), su = vMapUv * at, cell = floor(su); vec3 rw = normalize(vRaWPos - cameraPosition);
+            int si = clamp(int(${(atlas.rows - 1).toFixed(1)} - cell.y) * ${atlas.cols} + int(cell.x), 0, ${atlas.shops.length - 1});
+            vec3 rc = raShop(fract(su), vec3(dot(rw, raT), rw.y, max(-dot(rw, raN0), 0.06)), si, raWall, uTime, smoothstep(0.14, 0.03, length(fwidth(su * vec2(8.0, 4.5)))) * (1.0 - uMirror), raOpen);
+            vec3 ink = raS.rgb * smoothstep(0.12, 0.3, max(raS.r, max(raS.g, raS.b))); // lettering on the glass
+            emissiveColor.rgb = mix(emissiveColor.rgb, rc * (uShop[si].x == 3.0 || uShop[si].x == 5.0 ? 0.42 : 0.58) + ink * 0.5, uRooms);
+          }` : ''}
           ${room ? `
           float raLit = 0.0;
           if (uRooms > 0.01 && raGlass > 0.01) {
@@ -551,7 +570,7 @@ export function patchFacade(mat, { parallax = 0.045, shop = false, surface = nul
           // soft shadowed reveal near the frame edge
           vec4 raE0 = texture2D(emissiveMap, vEmissiveMapUv);
           totalEmissiveRadiance *= mix(raE0.rgb, emissiveColor.rgb, raGlass) * (0.8 + 0.2 * raGlass);
-          ${shop ? 'totalEmissiveRadiance *= mix(0.05, 1.0, raOpen);' : `
+          ${shop ? 'totalEmissiveRadiance *= mix(mix(0.16, 0.05, raShut), 1.0, raOpen);' : `
           // households go to bed: each window cell has its own bedtime
           float raCell = raHash12(floor(vRaWPos.xz / 2.6) + floor(vRaWPos.y / 3.2) * 17.31);
           totalEmissiveRadiance *= smoothstep(raCell - 0.03, raCell + 0.03, uWinFrac);`}
@@ -574,7 +593,7 @@ export function patchFacade(mat, { parallax = 0.045, shop = false, surface = nul
         }
       `);
   };
-  mat.customProgramCacheKey = () => 'ra-facade-' + parallax + (shop ? '-shop' : '') + '-' + !!surface + '-' + !!room + '-' + (atlas ? atlas.rows : 0) + '-' + objParsKey();
+  mat.customProgramCacheKey = () => 'ra-facade-' + parallax + (shop ? '-shop' : '') + '-' + !!surface + '-' + !!room + '-' + (atlas ? atlas.rows + 'x' + (walk ? atlas.shops.length : 0) : 0) + '-' + objParsKey();
   return mat;
 }
 

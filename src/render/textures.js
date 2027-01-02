@@ -453,6 +453,15 @@ export function makeShopAtlas(shops, seed = 7, opts = {}) {
       for (let k = 1; k < 18; k++) e.fillRect(winX0 + ww * k / 18 - 1, wy0, 2, wh);
     }
     e.restore();
+    // lettering on the glass itself, read by the shop shader
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.beginPath(); c.rect(winX0, wy0, ww, wh); c.clip();
+    c.font = `italic ${Math.min(0.26 * ppm, ww / Math.max(8, s.name.length) * 1.1)}px Georgia, serif`; c.fillStyle = 'rgba(214,178,104,0.75)'; c.fillText(s.name, winX0 + ww * 0.5, wy1 - 0.32 * ppm);
+    if (s.open !== false && idx % 5 !== 2) {
+      const nx = winX0 + ww * 0.84, ny = wy0 + wh * 0.17, col = ['#ff4a6e', '#ff8a3c', '#5affc0'][idx % 3];
+      c.font = `bold ${0.24 * ppm}px sans-serif`; c.strokeStyle = col; c.lineWidth = 2; c.fillStyle = col;
+      const tw = c.measureText(opts.openText || 'OPEN').width; c.beginPath(); c.roundRect(nx - tw / 2 - 6, ny - 0.19 * ppm, tw + 12, 0.38 * ppm, 6); c.stroke(); c.fillText(opts.openText || 'OPEN', nx, ny + 1);
+    }
+    c.restore();
     // window mullions + kickplate
     c.fillStyle = frame; m.fillStyle = '#000'; e.fillStyle = '#000';
     const nPanes = Math.max(1, Math.round(ww / (1.6 * ppm)));

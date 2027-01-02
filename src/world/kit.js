@@ -6,6 +6,7 @@ import { makeAsphalt, makePaving, makeStripes, makeFacade, makeShopAtlas, makeNe
 import { worldUVBox, PRIM, compose } from './batcher.js';
 import { vehicleParts, CAR_COLORS } from './vehicleGeo.js';
 import { walkInShop, rooftop } from './interiors.js';
+import { RNG } from '../core/rng.js';
 import { addParked, addLeaf } from './staticInstances.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -15,7 +16,7 @@ export function createMaterials(cb, q, opt = {}) {
   const M = {};
   const taps = q.reflTaps;
   M.asphalt = cb.track(patchGround(new THREE.MeshStandardMaterial({ map: T(makeAsphalt(3, opt.asphalt || '#2c2d31')), roughness: 0.92, vertexColors: true }), { puddleScale: 1, taps, pools: q.pools ?? 40 }));
-  M.sidewalk = cb.track(patchGround(new THREE.MeshStandardMaterial({ map: T(makePaving(4, { base: opt.sidewalk || '#8e8c87', kind: opt.sidewalkKind })), roughness: 0.9, vertexColors: true }), { puddleScale: 0.55, taps, pools: q.pools ?? 40 }));
+  M.sidewalk = cb.track(patchGround(new THREE.MeshStandardMaterial({ map: T(makePaving(4, { base: opt.sidewalk || '#8e8c87', kind: opt.sidewalkKind })), roughness: 0.9, vertexColors: true }), { puddleScale: 0.78, slab: !opt.sidewalkKind, taps, pools: q.pools ?? 40 }));
   M.ground = cb.track(new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 1 }));
   M.marking = cb.track(patchGround(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, vertexColors: true }), { puddleScale: 0.8, taps, pools: q.pools ?? 40 }));
   M.curb = cb.track(patchWash(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true }), 0.03, { detail: { scale: [22, 22, 22], amp: 0.006 } }));
@@ -76,15 +77,15 @@ export function facadeMaterials(cb, specs) {
 export function shopMaterial(cb, shops, seed, opts) {
   const a = makeShopAtlas(shops, seed, opts);
   cb.track(a.map); cb.track(a.emissive); if (a.surface) cb.track(a.surface);
-  const mat = cb.track(patchFacade(new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.7, vertexColors: true }), { parallax: 0.006, shop: true, surface: a.surface, atlas: { cols: a.cols, rows: a.rows } }));
+  const mat = cb.track(patchFacade(new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.7, vertexColors: true }), { parallax: 0.006, shop: true, surface: a.surface, atlas: { cols: a.cols, rows: a.rows, shops } }));
   cb.shopMats.push(mat);
   return { mat, atlas: a, shops };
 }
 
 /** Opening hours by shop type: [open, close] (close may exceed 24 for after midnight). */
 export const SHOP_HOURS = {
-  cafe: [6.5, 20], tea: [9, 18.5], bar: [16, 26], restaurant: [11, 23.5], deli: [0, 30], grocery: [7, 23],
-  books: [9, 21], flowers: [8, 19], records: [11, 21.5], shop: [10, 20], laundry: [6, 24],
+  cafe: [6.5, 22.5], tea: [9, 21.5], bar: [16, 26], restaurant: [11, 23.5], deli: [0, 30], grocery: [7, 23],
+  books: [9, 22], flowers: [8, 21], records: [11, 22.5], shop: [10, 21], laundry: [6, 24],
 };
 export function isOpen(hours, h) { if (!hours) return true; const [o, c] = hours; return (h >= o && h < c) || (h + 24 < c); }
 
@@ -480,9 +481,13 @@ export function tree(cb, x, z, o = {}) {
     return;
   }
   const trunkH = (kind === 'willow' ? 2.6 : kind === 'cherry' ? 2.0 : 3.3) * s;
-  cb.batch.prim('cyl', M.bark, x, trunkH / 2, z, 0.26 * s, trunkH, 0.26 * s, 0x4a3a2c);
+  if (kind === 'willow' || kind === 'pine') cb.batch.prim('cyl', M.bark, x, trunkH / 2, z, 0.26 * s, trunkH, 0.26 * s, 0x4a3a2c);
   const baseCol = o.color ?? (kind === 'cherry' ? 0xf6bfd2 : kind === 'pine' ? 0x2d4a2f : 0x5a8a45);
-  const blobs = kind === 'willow' ? 8 : 14;
+  if (kind === 'street' || kind === 'cherry') {
+    for (let k = 0; k < 126; k++) rng.f(); // leaves the rest of the city's random choices where they were
+    branchingTree(cb, x, z, s, trunkH, baseCol, kind === 'cherry');
+  }
+  const blobs = kind === 'willow' ? 8 : kind === 'pine' ? 14 : 0;
   for (let k = 0; k < blobs; k++) {
     const r = (kind === 'cherry' ? rng.range(0.65, 1.0) : rng.range(0.7, 1.15)) * s;
     const ang = rng.f() * Math.PI * 2, rad = Math.sqrt(rng.f()) * 1.7 * s;
@@ -507,6 +512,35 @@ export function tree(cb, x, z, o = {}) {
     }
   }
   cb.col.addCircle(x, z, o.fence ? 0.75 : 0.35);
+}
+
+/**
+ * A tree that grew: a trunk with a slight bend, limbs that fork twice, and leaves only at the ends of the twigs,
+ * so there is sky between them. Three habits (spreading, vase-shaped, upright) keep a row from looking stamped.
+ */
+function branchingTree(cb, x, z, s, trunkH, baseCol, blossom) {
+  const M = cb.mats, r = new RNG(Math.abs(Math.round(x * 73.1 + z * 191.7)) + 11), bark = [0x4a3a2c, 0x54463a, 0x3f352c][r.int(0, 2)];
+  const habit = blossom ? 0 : r.int(0, 2), lean = r.range(-0.16, 0.16) * s, lz = r.range(-0.16, 0.16) * s;
+  const p0 = v3(x, 0, z), p1 = v3(x + lean, trunkH * 0.55, z + lz), p2 = v3(x + lean * 0.3, trunkH, z + lz * 0.3);
+  cb.batch.beam(M.bark, p0, p1, 0.3 * s, bark, true); cb.batch.beam(M.bark, p1, p2, 0.25 * s, bark, true); cb.batch.beam(M.bark, p0, v3(x, 0.35, z), 0.4 * s, bark, true);
+  const limbs = r.int(5, 6), turn = r.f() * 6.28, out = [1.55, 1.25, 0.95][habit] * s, up = [1.25, 1.75, 2.0][habit] * s;
+  const leaf = (q, size) => {
+    const c = new THREE.Color(baseCol).offsetHSL(r.range(-0.035, 0.035), r.range(-0.08, 0.06), r.range(-0.09, 0.07) + (q.y > trunkH + 2.2 * s ? 0.04 : -0.03));
+    addLeaf(cb, compose(q.x, q.y, q.z, size, size * r.range(0.6, 0.8), size, 0, r.f() * 6, 0), c, r.int(0, 2));
+  };
+  for (let k = 0; k < limbs; k++) {
+    const a = turn + k / limbs * 6.283 + r.range(-0.35, 0.35), from = new THREE.Vector3().lerpVectors(p1, p2, r.range(0.55, 1));
+    const reach = out * r.range(0.75, 1.15), rise = up * r.range(0.7, 1.15);
+    const elbow = v3(from.x + Math.cos(a) * reach * 0.55, from.y + rise * 0.6, from.z + Math.sin(a) * reach * 0.55);
+    cb.batch.beam(M.bark, from, elbow, 0.13 * s, bark, true);
+    for (let f = 0; f < 3; f++) {
+      const b = a + (f - 1) * r.range(0.55, 0.95), q = v3(elbow.x + Math.cos(b) * reach * r.range(0.5, 0.95), elbow.y + rise * (f === 1 ? r.range(0.7, 1.05) : r.range(0.1, 0.6)), elbow.z + Math.sin(b) * reach * r.range(0.5, 0.95));
+      cb.batch.beam(M.bark, elbow, q, 0.06 * s, bark, true);
+      leaf(q, r.range(blossom ? 0.62 : 0.6, blossom ? 0.9 : 0.95) * s);
+    }
+  }
+  const top = v3(p2.x + r.range(-0.3, 0.3) * s, trunkH + up * 1.75, p2.z + r.range(-0.3, 0.3) * s);
+  cb.batch.beam(M.bark, p2, top, 0.1 * s, bark, true); leaf(top, 0.8 * s); leaf(v3(p2.x, trunkH + up * 1.1, p2.z), 0.75 * s);
 }
 
 function leafBlade(cb, a, b, w, color) {
