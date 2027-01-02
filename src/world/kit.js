@@ -466,16 +466,8 @@ export function tree(cb, x, z, o = {}) {
       px = nx; pz = nz;
     }
     const top = v3(px, h, pz);
-    const fronds = 10;
-    for (let k = 0; k < fronds; k++) {
-      const a = k / fronds * Math.PI * 2 + rng.f() * 0.3;
-      const len = rng.range(3.0, 4.2) * s;
-      const mid = v3(top.x + Math.cos(a) * len * 0.5, top.y + 0.5, top.z + Math.sin(a) * len * 0.5);
-      const end = v3(top.x + Math.cos(a) * len, top.y - rng.range(0.8, 1.8), top.z + Math.sin(a) * len);
-      const col = rng.pick([0x3f6b35, 0x4b7a3a, 0x355d2f]);
-      leafBlade(cb, top, mid, 0.55 * s, col);
-      leafBlade(cb, mid, end, 0.45 * s, col);
-    }
+    for (let k = 0; k < 40; k++) rng.f(); // (see below: other choices in the city stay put)
+    palmCrown(cb, top, s);
     cb.batch.prim('sphere', M.bark, top.x, top.y - 0.2, top.z, 0.7, 0.6, 0.7, 0x6b5a3f);
     cb.col.addCircle(x, z, 0.35);
     return;
@@ -543,14 +535,26 @@ function branchingTree(cb, x, z, s, trunkH, baseCol, blossom) {
   cb.batch.beam(M.bark, p2, top, 0.1 * s, bark, true); leaf(top, 0.8 * s); leaf(v3(p2.x, trunkH + up * 1.1, p2.z), 0.75 * s);
 }
 
-function leafBlade(cb, a, b, w, color) {
-  const d = new THREE.Vector3().subVectors(b, a);
-  const len = d.length();
-  const g = new THREE.BoxGeometry(w, 0.04, len);
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize());
-  g.applyQuaternion(q);
-  g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-  cb.batch.addGeometry(g, cb.mats.leaf, color);
+/** Fronds arch out from the crown, each a midrib with pairs of narrow leaflets hanging off it; old ones droop. */
+function palmCrown(cb, top, s) {
+  const r = new RNG(Math.abs(Math.round(top.x * 57.3 + top.z * 133.1)) + 5), n = 15, pairs = 13;
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.39996 + r.range(-0.2, 0.2), age = k / n, len = r.range(2.7, 3.5) * s, rise = (1.5 - 1.9 * age) * s, drop = (1.5 + 1.5 * age) * s;
+    const cx = Math.cos(a), cz = Math.sin(a), at = (t) => [top.x + cx * len * t * (1 - 0.12 * t * t), top.y + rise * t - drop * t * t, top.z + cz * len * t * (1 - 0.12 * t * t)];
+    const P = [], U = [];
+    const tri = (A, B, C) => { P.push(...A, ...B, ...C); U.push(0.2, 0.2, 0.5, 0.8, 0.8, 0.2); };
+    for (let i = 0; i < pairs; i++) {
+      const t = 0.1 + 0.88 * i / (pairs - 1), A = at(t), B = at(t + 0.035), L = (0.95 * Math.sin(Math.min(1, t * 1.15 + 0.16) * 2.9) + 0.12) * s, sw = 0.45 + 0.5 * t;
+      for (const sd of [-1, 1]) tri(A, B, [A[0] - cz * sd * L * 0.8 + cx * L * sw, A[1] - L * (0.3 + 0.25 * age) + r.range(-0.06, 0.06), A[2] + cx * sd * L * 0.8 + cz * L * sw]);
+    }
+    for (let i = 0; i < 5; i++) { const A = at(i / 5), B = at((i + 1) / 5), w = 0.035 * s * (1 - i / 6); tri([A[0] - cz * w, A[1], A[2] + cx * w], [A[0] + cz * w, A[1], A[2] - cx * w], B); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    // lit as one soft crown rather than as hundreds of separate blades
+    const N = []; for (let i = 0; i < P.length; i += 3) { const d = new THREE.Vector3(P[i] - top.x, P[i + 1] - top.y + 1.6, P[i + 2] - top.z).normalize(); N.push(d.x, d.y, d.z); }
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    cb.batch.addGeometry(g, cb.mats.leaf, new THREE.Color([0x3f6b35, 0x4b7a3a, 0x355d2f][k % 3]).offsetHSL(-0.03 * age, 0, 0.03 - 0.06 * age));
+  }
 }
 
 

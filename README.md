@@ -6,6 +6,7 @@ A relaxing first-person walk through rainy 3D city streets, with original lo-fi 
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # static site in dist/ (host anywhere)
+npx vite build --base=./   # for hosting under a subfolder or as an artifact
 ```
 
 ## Cities
@@ -30,6 +31,7 @@ All layouts, façades, shop names and skylines are artistic interpretations, not
 - **Seasons:** spring blossom, summer greens, autumn leaves, and winter snow or sleet that settles over time.
 - **The city follows the clock:** shops open and close with shutters, windows go dark through the night, the streets quieten after midnight, and delivery vans double-park at dawn. You can turn this off in City Life.
 - **Street life:** food carts, people on benches and at bus stops, buses that pull in at their stops, delivery riders, dog walkers, and headphone wearers nodding along to the music.
+- **Look in through the windows:** every shop front is a room you can see into, from laundromats to florists, with people inside until closing time.
 - **Your own music:** play your own audio files (Audio → Add music files). They stay on your device and are never uploaded.
 - **Moods:** save the current scene and come back to it, or copy a link that opens the same city, time, weather and look on another device.
 
@@ -52,6 +54,7 @@ All layouts, façades, shop names and skylines are artistic interpretations, not
   - `lights.js`: point lights that follow you, light pools on the ground and light cones under lamps.
   - `rain.js`: GPU rain in three layers, splashes, mist and lightning.
   - `textures.js`: procedural textures.
+  - `shopRoom.js`: the rooms behind shop windows, traced per pixel (battery saver keeps painted windows).
 - **`world/interiors.js`:** walk-in shops, rooftop, subway and elevated platforms, covered arcade, and the separate walkable levels they use.
 - **`core/rhythm.js`, `core/moods.js`:** the daily rhythm of the city, and saved or shared moods.
 - **`render/seasonFx.js`:** falling leaves and petals.
