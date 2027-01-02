@@ -1290,4 +1290,41 @@ ADS = [
                ["💳", "0️⃣", "😬"], "shock", set="store"),
              M("Did you read the whole thread?"),
          ], close="Do you tell them it’s empty, or let it go?"),
+    # Trend: first big winter storms of January and "should you shovel the neighbor's walk?" threads (Jan 2027)
+    dict(id="l072_the_snow_shovel", title="The Snow Shovel", made_on="2027-01-02",
+         hook="what did your neighbor ask?",
+         thread=dict(contact="Neighbor", stamp="Sat 8:10 PM", msgs=[
+             "big storm tonight ❄️",
+             "could you do mine too?",
+             "happy to pay $20",
+             "my back’s been bad",
+             "only if you can",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("A snowstorm is coming. You shovel your driveway before work.", ["you"], "think",
+               ["❄️", "🏠", "⏰"], "neutral", set="yard"),
+             S("Your neighbor asks you to shovel theirs too. It would add an hour every storm.", ["stranger", "you"], "say",
+               ["❄️", "💵", "🤔"], "worried", others="neutral", set="yard"),
+             M("Did you read the whole thread?"),
+         ], close="Do you shovel theirs too, or just your own?"),
+
+    # Trend: January group chats locking in summer trips and asking for deposits early (Jan 2027)
+    dict(id="l073_the_trip_deposit", title="The Trip Deposit", made_on="2027-01-02",
+         hook="what did the trip chat say?",
+         thread=dict(contact="Summer Trip", stamp="Sat 1:30 PM", msgs=[
+             "booking the house friday!",
+             "$300 deposit each",
+             "refundable till march",
+             "we need 6 to get it",
+             "you in? 🏖️",
+         ]),
+         cut_beat=1,
+         beats=[
+             S("Your friends are planning a big summer trip together.", ["friend", "you", "friend2"], "laugh",
+               ["🏖️", "☀️", "🏠"], "happy", others="happy", set="cafe"),
+             S("They need your deposit now. You don’t know if you can go in July.", ["you"], "think",
+               ["💵", "⏳", "🤔"], "worried", set="home"),
+             M("Did you read the whole thread?"),
+         ], close="Do you pay the deposit, or sit this one out?"),
 ]
